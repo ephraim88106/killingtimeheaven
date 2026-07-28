@@ -55,8 +55,19 @@
         
         #guide { position: absolute; bottom: 20px; width: 100%; text-align: center; color: #45a29e; font-size: 14px; opacity: 0.7; }
     </style>
+  <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body class="game-page">
+  <!-- Kakao Top Banner Ad -->
+  <div class="kakao-ad-top">
+    <ins class="kakao_ad_area" style="display:none;"
+      data-ad-unit="DAN-KuOsfOSzpFpIB8by"
+      data-ad-width="728"
+      data-ad-height="90"></ins>
+    <script type="text/javascript" src="//t1.daumcdn.net/kas/static/ba.min.js" async></script>
+  </div>
+  <div class="game-content-area">
+  <div class="game-wrapper">
     <div id="start-screen" class="overlay">
         <h1 style="color:#66fcf1; font-size:40px; margin-bottom:10px;">TIER CHALLENGE</h1>
         <p style="color:#c5c6c7; margin-bottom:20px; font-size:14px;">화면을 밀어 이동, 터치해 공격!</p>
@@ -129,7 +140,7 @@
         const renderer = new THREE.WebGLRenderer({ antialias: false });
         renderer.setSize(window.innerWidth, window.innerHeight);
         renderer.setPixelRatio(window.devicePixelRatio);
-        document.body.appendChild(renderer.domElement);
+        document.querySelector('.game-wrapper').appendChild(renderer.domElement);
         scene.add(new THREE.AmbientLight(0xffffff, 3));
 
         const hero = new THREE.Sprite(new THREE.SpriteMaterial({ map: await createTex(), fog: false }));
@@ -257,5 +268,29 @@
             renderer.setSize(window.innerWidth, window.innerHeight);
         });
     </script>
+  </div>
+  <!-- Game Description -->
+  <section class="game-description">
+    <h3>📖 용사의 모험 - 게임 설명</h3>
+    <p>3D 픽셀 그래픽의 RPG 액션 게임입니다. 다양한 몬스터를 물리치고 레벨업하며 용사로 성장해 보세요. 모바일에 최적화된 터치 조작으로 간편하게 즐길 수 있습니다.</p>
+    <h4>🎮 조작법 / 플레이 방법</h4>
+    <ul>
+      <li>화면의 가상 조이스틱으로 용사를 움직입니다.</li>
+      <li>몬스터와 접근하면 자동 공격이 시작됩니다.</li>
+      <li>처치 시 경험치와 골드를 얻어 성장합니다.</li>
+      <li>레벨업으로 더 강력한 능력치를 얻으세요.</li>
+    </ul>
+  </section>
+
+  <!-- Kakao Ad Right Sidebar -->
+  <div class="kakao-ad-sidebar">
+    <ins class="kakao_ad_area" style="display:none;"
+      data-ad-unit="DAN-MdXbqaI8h0qHkt7N"
+      data-ad-width="160"
+      data-ad-height="600"></ins>
+    <script type="text/javascript" src="//t1.daumcdn.net/kas/static/ba.min.js" async></script>
+  </div>
+  </div>
+  <script defer src="game-desc.js"></script>
 </body>
 </html>

@@ -8,7 +8,7 @@
 <style>
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{background:#0a0a15;color:#fff;font-family:'Noto Sans KR',-apple-system,sans-serif;min-height:100vh;display:flex;align-items:center;justify-content:center;overflow:hidden}
-.screen{display:none;width:100%;max-width:420px;padding:24px 20px;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;animation:fadeIn .3s ease}
+.screen{display:none;width:100%;max-width:100%;padding:24px 20px;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;animation:fadeIn .3s ease}
 .screen.active{display:flex}
 @keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
 .glow{background:linear-gradient(135deg,#a855f7,#06b6d4);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
@@ -55,8 +55,19 @@ body{background:#0a0a15;color:#fff;font-family:'Noto Sans KR',-apple-system,sans
 .rank-score{color:#06b6d4;font-weight:700}
 .rank-empty{text-align:center;color:#555;font-size:.82em;padding:8px}
 </style>
+  <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body class="game-page">
+  <!-- Kakao Top Banner Ad -->
+  <div class="kakao-ad-top">
+    <ins class="kakao_ad_area" style="display:none;"
+      data-ad-unit="DAN-KuOsfOSzpFpIB8by"
+      data-ad-width="728"
+      data-ad-height="90"></ins>
+    <script type="text/javascript" src="//t1.daumcdn.net/kas/static/ba.min.js" async></script>
+  </div>
+  <div class="game-content-area">
+  <div class="game-wrapper">
 
 <!-- HOME -->
 <div id="s-home" class="screen active">
@@ -265,5 +276,29 @@ window.addEventListener('load',()=>{
   document.addEventListener('touchstart',()=>getCtx(),{once:true});
 });
 </script>
+  </div>
+  <!-- Game Description -->
+  <section class="game-description">
+    <h3>📖 기억력 달인 - 게임 설명</h3>
+    <p>점멸하는 버튼의 순서를 기억하고 그대로 재현하는 두뇌 훈련 게임입니다. 단계가 올라갈수록 순서가 길어져 집중력과 기억력이 모두 시험됩니다.</p>
+    <h4>🎮 조작법 / 플레이 방법</h4>
+    <ul>
+      <li>화면의 버튼들이 순서대로 점멸하는 것을 유심히 관찰합니다.</li>
+      <li>같은 순서대로 버튼을 눌러 시퀀스를 재현하세요.</li>
+      <li>정답을 맞히면 다음 단계로 진행하며 순서가 1개씩 추가됩니다.</li>
+      <li>한 번이라도 틀리면 게임이 종료됩니다.</li>
+    </ul>
+  </section>
+
+  <!-- Kakao Ad Right Sidebar -->
+  <div class="kakao-ad-sidebar">
+    <ins class="kakao_ad_area" style="display:none;"
+      data-ad-unit="DAN-MdXbqaI8h0qHkt7N"
+      data-ad-width="160"
+      data-ad-height="600"></ins>
+    <script type="text/javascript" src="//t1.daumcdn.net/kas/static/ba.min.js" async></script>
+  </div>
+  </div>
+  <script defer src="game-desc.js"></script>
 </body>
 </html>

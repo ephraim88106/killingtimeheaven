@@ -8,7 +8,7 @@
 <style>
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{background:#0a0a15;color:#fff;font-family:'Noto Sans KR',-apple-system,sans-serif;min-height:100vh;display:flex;align-items:center;justify-content:center;overflow:hidden}
-.screen{display:none;width:100%;max-width:420px;padding:20px 16px;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;animation:fadeIn .3s ease}
+.screen{display:none;width:100%;max-width:100%;padding:20px 16px;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;animation:fadeIn .3s ease}
 .screen.active{display:flex}
 @keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
 .glow{background:linear-gradient(135deg,#a855f7,#06b6d4);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
@@ -88,8 +88,19 @@ body{background:#0a0a15;color:#fff;font-family:'Noto Sans KR',-apple-system,sans
 .rank-score{color:#06b6d4;font-weight:700}
 .rank-empty{text-align:center;color:#555;font-size:.82em;padding:8px}
 </style>
+  <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body class="game-page">
+  <!-- Kakao Top Banner Ad -->
+  <div class="kakao-ad-top">
+    <ins class="kakao_ad_area" style="display:none;"
+      data-ad-unit="DAN-KuOsfOSzpFpIB8by"
+      data-ad-width="728"
+      data-ad-height="90"></ins>
+    <script type="text/javascript" src="//t1.daumcdn.net/kas/static/ba.min.js" async></script>
+  </div>
+  <div class="game-content-area">
+  <div class="game-wrapper">
 
 <!-- HOME -->
 <div id="s-home" class="screen active">
@@ -468,5 +479,29 @@ function shareResultText(){
 
 window.addEventListener('load',()=>{updateBestDisp();renderRanks();});
 </script>
+  </div>
+  <!-- Game Description -->
+  <section class="game-description">
+    <h3>📖 운명의 카드 - 게임 설명</h3>
+    <p>다양한 카드의 효과를 조합해 상대와 겨루는 전략 카드 배틀 게임입니다. 매 턴 제한된 자원 속에서 최선의 한 수를 찾아보세요.</p>
+    <h4>🎮 조작법 / 플레이 방법</h4>
+    <ul>
+      <li>자신의 카드를 선택해 필드에 냅니다.</li>
+      <li>공격 카드, 방어 카드, 스킬 카드를 조합하세요.</li>
+      <li>상대의 체력을 먼저 0으로 만들면 승리합니다.</li>
+      <li>승리할수록 새로운 카드를 해금할 수 있습니다.</li>
+    </ul>
+  </section>
+
+  <!-- Kakao Ad Right Sidebar -->
+  <div class="kakao-ad-sidebar">
+    <ins class="kakao_ad_area" style="display:none;"
+      data-ad-unit="DAN-MdXbqaI8h0qHkt7N"
+      data-ad-width="160"
+      data-ad-height="600"></ins>
+    <script type="text/javascript" src="//t1.daumcdn.net/kas/static/ba.min.js" async></script>
+  </div>
+  </div>
+  <script defer src="game-desc.js"></script>
 </body>
 </html>

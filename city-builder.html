@@ -8,7 +8,7 @@
 <style>
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{background:#0a0a15;color:#fff;font-family:'Noto Sans KR',-apple-system,sans-serif;min-height:100vh;display:flex;align-items:center;justify-content:center}
-.wrap{width:100%;max-width:420px;padding:16px 16px 24px;display:flex;flex-direction:column;min-height:100vh;animation:fadeIn .3s ease}
+.wrap{width:100%;max-width:100%;padding:16px 16px 24px;display:flex;flex-direction:column;min-height:100vh;animation:fadeIn .3s ease}
 @keyframes fadeIn{from{opacity:0}to{opacity:1}}
 .glow{background:linear-gradient(135deg,#a855f7,#06b6d4);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
 
@@ -69,8 +69,19 @@ body{background:#0a0a15;color:#fff;font-family:'Noto Sans KR',-apple-system,sans
 .toast{position:fixed;bottom:30px;left:50%;transform:translateX(-50%);background:#1a1a38;border:1px solid #a855f7;border-radius:12px;padding:10px 20px;font-size:.85em;z-index:100;animation:toastAnim 2.5s ease forwards}
 @keyframes toastAnim{0%{opacity:0;transform:translateX(-50%) translateY(10px)}15%{opacity:1;transform:translateX(-50%) translateY(0)}80%{opacity:1}100%{opacity:0}}
 </style>
+  <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body class="game-page">
+  <!-- Kakao Top Banner Ad -->
+  <div class="kakao-ad-top">
+    <ins class="kakao_ad_area" style="display:none;"
+      data-ad-unit="DAN-KuOsfOSzpFpIB8by"
+      data-ad-width="728"
+      data-ad-height="90"></ins>
+    <script type="text/javascript" src="//t1.daumcdn.net/kas/static/ba.min.js" async></script>
+  </div>
+  <div class="game-content-area">
+  <div class="game-wrapper">
 <div class="wrap">
   <!-- Header -->
   <div class="hdr">
@@ -274,14 +285,14 @@ function spawnCoinFloat(x,y,txt){
   el.textContent=txt;
   el.style.left=x+'px';
   el.style.top=y+'px';
-  document.body.appendChild(el);
+  document.querySelector('.game-wrapper').appendChild(el);
   setTimeout(()=>el.remove(),850);
 }
 
 function showToast(msg){
   const t=document.createElement('div');
   t.className='toast';t.textContent=msg;
-  document.body.appendChild(t);
+  document.querySelector('.game-wrapper').appendChild(t);
   setTimeout(()=>t.remove(),2600);
 }
 
@@ -310,5 +321,29 @@ setInterval(tick,100);
 setInterval(()=>{renderBuildings();},2000);
 setInterval(save,5000);
 </script>
+  </div>
+  <!-- Game Description -->
+  <section class="game-description">
+    <h3>📖 도시를 쌓아라 - 게임 설명</h3>
+    <p>건물을 배치하고 업그레이드해 나만의 도시를 키우는 방치형 건설 게임입니다. 자원이 자동으로 쌓이는 동안 전략적으로 도시를 확장해 보세요.</p>
+    <h4>🎮 조작법 / 플레이 방법</h4>
+    <ul>
+      <li>자원을 모아 새로운 건물을 짓습니다.</li>
+      <li>건물을 업그레이드하면 생산 속도가 빨라집니다.</li>
+      <li>특수 건물로 도시 인구와 수익을 늘리세요.</li>
+      <li>접속을 끊어도 일정 시간 동안 자원이 축적됩니다.</li>
+    </ul>
+  </section>
+
+  <!-- Kakao Ad Right Sidebar -->
+  <div class="kakao-ad-sidebar">
+    <ins class="kakao_ad_area" style="display:none;"
+      data-ad-unit="DAN-MdXbqaI8h0qHkt7N"
+      data-ad-width="160"
+      data-ad-height="600"></ins>
+    <script type="text/javascript" src="//t1.daumcdn.net/kas/static/ba.min.js" async></script>
+  </div>
+  </div>
+  <script defer src="game-desc.js"></script>
 </body>
 </html>
