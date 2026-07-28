@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>⚫ 오목 - 킬링타임천국</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{background:#0a0a15;color:#fff;font-family:'Noto Sans KR',-apple-system,sans-serif;min-height:100vh;display:flex;align-items:center;justify-content:center;overflow:hidden;touch-action:manipulation}
+.screen{display:none;width:100%;max-width:420px;padding:20px 16px;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;animation:fadeIn .3s ease}
+.screen.active{display:flex}
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.glow{background:linear-gradient(135deg,#e5e7eb,#9ca3af);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.logo{font-size:3em;margin-bottom:6px}.title{font-size:2em;font-weight:900;margin-bottom:6px}
+.sub{color:#666;font-size:.9em;margin-bottom:10px;text-align:center;line-height:1.6}
+.tips{background:#141428;border:1px solid #252545;border-radius:12px;padding:14px 16px;width:100%;margin-bottom:18px;font-size:.82em;color:#888;line-height:1.8}
+.btn-main{background:linear-gradient(135deg,#374151,#6b7280);border:none;border-radius:14px;padding:15px;color:#fff;font-size:1.05em;font-weight:700;cursor:pointer;width:100%;margin-bottom:10px;transition:opacity .2s,transform .15s}
+.btn-main:active{opacity:.85;transform:scale(.98)}
+.btn-sub{background:#141428;border:2px solid #252545;border-radius:14px;padding:12px;color:#999;font-size:.92em;cursor:pointer;width:100%;margin-bottom:10px;transition:all .2s}
+.btn-sub:active{opacity:.8}
+.diff-row{display:flex;gap:8px;width:100%;margin-bottom:18px}
+.diff-btn{flex:1;padding:11px 4px;border-radius:12px;border:2px solid #252545;background:#141428;color:#888;font-size:.82em;cursor:pointer;text-align:center;transition:all .2s}
+.diff-btn.active{border-color:#9ca3af;color:#e5e7eb;background:#1a1a2a}
+.game-header{width:100%;max-width:380px;display:flex;justify-content:space-between;align-items:center;padding:0 0 10px}
+.ui-turn{font-size:1em;font-weight:700;padding:6px 14px;border-radius:20px;background:#141428;border:2px solid #252545}
+.ui-info{font-size:.85em;color:#555}
+#canvas{display:block;border-radius:12px;cursor:pointer;touch-action:none}
+.action-row{display:flex;gap:8px;width:100%;max-width:380px;margin-top:12px}
+.action-row .btn-sub{margin-bottom:0;flex:1;padding:10px 4px;font-size:.82em}
+.result-box{background:#141428;border:2px solid #252545;border-radius:22px;padding:28px 20px;text-align:center;width:100%;margin-bottom:20px}
+.r-emoji{font-size:3em;margin-bottom:10px}.r-title{font-size:1.5em;font-weight:900;margin-bottom:6px}
+.r-score{font-size:2.2em;font-weight:900;margin:10px 0}
+.r-sub{color:#666;font-size:.85em}
+.stat-row{display:flex;gap:10px;margin-top:16px;justify-content:center}
+.stat{background:#1e1e35;border-radius:10px;padding:10px 18px;text-align:center}
+.stat-v{font-size:1.2em;font-weight:800;color:#9ca3af}.stat-l{font-size:.7em;color:#666;margin-top:2px}
+</style>
+</head>
+<body>
+<div id="s-home" class="screen active">
+  <div class="logo">⚫</div>
+  <div class="title glow">오목 AI 대전</div>
+  <div class="sub">AI와 오목 대결! 5개를 먼저 연결하라</div>
+  <div class="tips">⚫ <b>플레이어</b>: 흑돌 (먼저 둔다)<br>⚪ <b>AI</b>: 백돌 (자동으로 수를 둔다)<br>🎯 가로·세로·대각선으로 <b>5개 연속</b>이면 승리!</div>
+  <div style="width:100%;max-width:380px;font-size:.8em;color:#555;text-align:center;margin-bottom:8px">AI 난이도</div>
+  <div class="diff-row">
+    <div class="diff-btn active" id="ai-easy" onclick="setAI('easy')">😊 쉬움<br>랜덤 AI</div>
+    <div class="diff-btn" id="ai-med" onclick="setAI('medium')">🤔 보통<br>전략 AI</div>
+    <div class="diff-btn" id="ai-hard" onclick="setAI('hard')">🔥 어려움<br>강한 AI</div>
+  </div>
+  <button class="btn-main" onclick="startGame()">▶ 게임 시작</button>
+  <button class="btn-sub" onclick="show('s-home')">🏠 홈으로</button>
+</div>
+<div id="s-game" class="screen">
+  <div class="game-header">
+    <div class="ui-turn" id="turnDisp">⚫ 내 차례</div>
+    <div class="ui-info" id="moveDisp">0수</div>
+  </div>
+  <canvas id="canvas"></canvas>
+  <div class="action-row">
+    <button class="btn-sub" onclick="undoMove()">↩️ 무르기</button>
+    <button class="btn-sub" onclick="startGame()">🔄 다시</button>
+    <button class="btn-sub" onclick="show('s-home')">🏠 홈</button>
+  </div>
+</div>
+<div id="s-result" class="screen">
+  <div class="result-box">
+    <div class="r-emoji" id="rEmoji">🏆</div>
+    <div class="r-title" id="rTitle">승리!</div>
+    <div class="r-score" id="rScore">⚫ 흑 승</div>
+    <div class="r-sub" id="rSub">총 <span id="rMoves">0</span>수</div>
+    <div class="stat-row">
+      <div class="stat"><div class="stat-v" id="rWins">0</div><div class="stat-l">이번 판 승</div></div>
+      <div class="stat"><div class="stat-v" id="rDiff">보통</div><div class="stat-l">AI 난이도</div></div>
+    </div>
+  </div>
+  <button class="btn-main" onclick="startGame()">🔄 다시 하기</button>
+  <button class="btn-sub" onclick="show('s-home')">🏠 홈으로</button>
+</div>
+<script>
+const canvas=document.getElementById('canvas');
+const ctx=canvas.getContext('2d');
+const N=15; // 15x15 board
+let CS,W,board,turn,moveCount,history,aiDiff='medium',gameOver=false,wins=0,lastMove=null;
+
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active');if(id==='s-game')resizeCanvas();}
+function setAI(d){aiDiff=d;['easy','med','hard'].forEach(x=>document.getElementById('ai-'+x).classList.remove('active'));document.getElementById('ai-'+d).classList.add('active');}
+
+function resizeCanvas(){
+  const vw=Math.min(380,window.innerWidth-32);
+  CS=Math.floor(vw/(N+1));W=(N+1)*CS;
+  canvas.width=W;canvas.height=W;
+  drawBoard();
+}
+
+function startGame(){
+  show('s-game');
+  board=Array(N).fill(null).map(()=>Array(N).fill(0));
+  turn=1;moveCount=0;history=[];gameOver=false;lastMove=null;
+  resizeCanvas();updateUI();
+}
+
+function updateUI(){
+  document.getElementById('turnDisp').textContent=turn===1?'⚫ 내 차례':'⚪ AI 생각중...';
+  document.getElementById('moveDisp').textContent=moveCount+'수';
+}
+
+function drawBoard(){
+  if(!W)return;
+  ctx.fillStyle='#1a140a';ctx.fillRect(0,0,W,W);
+  ctx.strokeStyle='rgba(180,140,60,0.4)';ctx.lineWidth=1;
+  for(let i=0;i<N;i++){
+    ctx.beginPath();ctx.moveTo(CS+i*CS,CS);ctx.lineTo(CS+i*CS,CS+(N-1)*CS);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(CS,CS+i*CS);ctx.lineTo(CS+(N-1)*CS,CS+i*CS);ctx.stroke();
+  }
+  // Star points
+  const stars=[[3,3],[3,11],[11,3],[11,11],[7,7]];
+  stars.forEach(([r,c])=>{ctx.beginPath();ctx.arc(CS+c*CS,CS+r*CS,3,0,Math.PI*2);ctx.fillStyle='rgba(180,140,60,0.6)';ctx.fill();});
+  // Stones
+  for(let r=0;r<N;r++)for(let c=0;c<N;c++){
+    if(board[r][c]){
+      const x=CS+c*CS,y=CS+r*CS,rad=CS*.44;
+      const isLast=lastMove&&lastMove[0]===r&&lastMove[1]===c;
+      const g=ctx.createRadialGradient(x-rad*.3,y-rad*.3,rad*.1,x,y,rad);
+      if(board[r][c]===1){g.addColorStop(0,'#555');g.addColorStop(1,'#111');}
+      else{g.addColorStop(0,'#fff');g.addColorStop(1,'#ccc');}
+      ctx.beginPath();ctx.arc(x,y,rad,0,Math.PI*2);ctx.fillStyle=g;ctx.fill();
+      if(isLast){ctx.beginPath();ctx.arc(x,y,rad*.35,0,Math.PI*2);ctx.fillStyle=board[r][c]===1?'#f59e0b':'#ef4444';ctx.fill();}
+    }
+  }
+}
+
+function inBounds(r,c){return r>=0&&r<N&&c>=0&&c<N;}
+
+function countDir(r,c,dr,dc,player){
+  let cnt=0;let nr=r+dr,nc=c+dc;
+  while(inBounds(nr,nc)&&board[nr][nc]===player){cnt++;nr+=dr;nc+=dc;}
+  return cnt;
+}
+
+function checkWin(r,c,player){
+  const dirs=[[0,1],[1,0],[1,1],[1,-1]];
+  for(const[dr,dc]of dirs){
+    const cnt=1+countDir(r,c,dr,dc,player)+countDir(r,c,-dr,-dc,player);
+    if(cnt>=5)return true;
+  }
+  return false;
+}
+
+function scorePos(r,c,player){
+  if(board[r][c]!==0)return -Infinity;
+  let score=0;
+  const dirs=[[0,1],[1,0],[1,1],[1,-1]];
+  board[r][c]=player;
+  for(const[dr,dc]of dirs){
+    const cnt=1+countDir(r,c,dr,dc,player)+countDir(r,c,-dr,-dc,player);
+    if(cnt>=5)score+=100000;
+    else if(cnt===4)score+=10000;
+    else if(cnt===3)score+=1000;
+    else if(cnt===2)score+=100;
+    else score+=10;
+  }
+  // Defense
+  board[r][c]=3-player;
+  for(const[dr,dc]of dirs){
+    const cnt=1+countDir(r,c,dr,dc,3-player)+countDir(r,c,-dr,-dc,3-player);
+    if(cnt>=5)score+=80000;
+    else if(cnt===4)score+=8000;
+    else if(cnt===3)score+=800;
+  }
+  board[r][c]=0;
+  // Center bias
+  score+=Math.floor(10-Math.sqrt((r-7)**2+(c-7)**2));
+  return score;
+}
+
+function aiMove(){
+  const empty=[];
+  for(let r=0;r<N;r++)for(let c=0;c<N;c++)if(board[r][c]===0)empty.push([r,c]);
+  if(empty.length===0)return;
+
+  if(aiDiff==='easy'){
+    // Mostly random, occasionally smart
+    if(Math.random()<0.3){
+      const scored=empty.map(([r,c])=>({r,c,s:scorePos(r,c,2)})).sort((a,b)=>b.s-a.s);
+      placeStone(scored[0].r,scored[0].c,2);
+    } else {
+      const pick=empty[Math.floor(Math.random()*empty.length)];
+      placeStone(pick[0],pick[1],2);
+    }
+  } else {
+    // Score all empty positions
+    let best={s:-Infinity,r:7,c:7};
+    // Only consider cells near existing stones for efficiency
+    const candidates=empty.filter(([r,c])=>{
+      for(let dr=-2;dr<=2;dr++)for(let dc=-2;dc<=2;dc++){
+        if(inBounds(r+dr,c+dc)&&board[r+dr][c+dc]!==0)return true;
+      }
+      return moveCount===0;
+    });
+    const pool=candidates.length>0?candidates:empty;
+    const depthBonus=aiDiff==='hard'?1.1:1;
+    pool.forEach(([r,c])=>{
+      const s=scorePos(r,c,2)*depthBonus;
+      if(s>best.s){best={s,r,c};}
+    });
+    placeStone(best.r,best.c,2);
+  }
+}
+
+function placeStone(r,c,player){
+  board[r][c]=player;lastMove=[r,c];moveCount++;
+  history.push([r,c,player]);
+  drawBoard();
+  if(checkWin(r,c,player)){endGame(player);return;}
+  if(moveCount===N*N){endGame(0);return;}
+  turn=3-player;updateUI();
+  if(turn===2)setTimeout(()=>{aiMove();},aiDiff==='hard'?300:150);
+}
+
+function undoMove(){
+  if(history.length<2||gameOver)return;
+  // Undo AI and player moves
+  for(let i=0;i<2&&history.length>0;i++){
+    const [r,c]=history.pop();board[r][c]=0;moveCount--;
+  }
+  lastMove=history.length>0?[history[history.length-1][0],history[history.length-1][1]]:null;
+  turn=1;drawBoard();updateUI();
+}
+
+function endGame(winner){
+  gameOver=true;
+  const isWin=winner===1,isDraw=winner===0;
+  if(isWin)wins++;
+  document.getElementById('rEmoji').textContent=isWin?'🏆':isDraw?'🤝':'😢';
+  document.getElementById('rTitle').textContent=isWin?'승리!':isDraw?'무승부':'패배...';
+  document.getElementById('rScore').textContent=isWin?'⚫ 흑 승':isDraw?'무승부':'⚪ 백 승';
+  document.getElementById('rMoves').textContent=moveCount;
+  document.getElementById('rWins').textContent=wins+'승';
+  document.getElementById('rDiff').textContent={easy:'쉬움',medium:'보통',hard:'어려움'}[aiDiff];
+  setTimeout(()=>show('s-result'),500);
+}
+
+canvas.addEventListener('click',e=>{
+  if(gameOver||turn!==1)return;
+  const rect=canvas.getBoundingClientRect();
+  const x=e.clientX-rect.left,y=e.clientY-rect.top;
+  const c=Math.round((x-CS)/CS),r=Math.round((y-CS)/CS);
+  if(!inBounds(r,c)||board[r][c]!==0)return;
+  placeStone(r,c,1);
+});
+canvas.addEventListener('touchend',e=>{
+  if(gameOver||turn!==1)return;
+  e.preventDefault();
+  const rect=canvas.getBoundingClientRect();
+  const x=e.changedTouches[0].clientX-rect.left,y=e.changedTouches[0].clientY-rect.top;
+  const c=Math.round((x-CS)/CS),r=Math.round((y-CS)/CS);
+  if(!inBounds(r,c)||board[r][c]!==0)return;
+  placeStone(r,c,1);
+},{passive:false});
+</script>
+</body>
+</html>

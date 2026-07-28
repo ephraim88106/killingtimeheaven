@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>🔀 슬라이딩 퍼즐 - 킬링타임천국</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{background:#0a0a15;color:#fff;font-family:'Noto Sans KR',-apple-system,sans-serif;min-height:100vh;display:flex;align-items:center;justify-content:center;overflow:hidden;touch-action:manipulation}
+.screen{display:none;width:100%;max-width:420px;padding:24px 20px;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;animation:fadeIn .3s ease}
+.screen.active{display:flex}
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.glow{background:linear-gradient(135deg,#8b5cf6,#06b6d4);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.logo{font-size:3em;margin-bottom:6px}.title{font-size:2em;font-weight:900;margin-bottom:6px}
+.sub{color:#666;font-size:.9em;margin-bottom:10px;text-align:center;line-height:1.6}
+.tips{background:#141428;border:1px solid #252545;border-radius:12px;padding:14px 16px;width:100%;margin-bottom:20px;font-size:.82em;color:#888;line-height:1.8}
+.btn-main{background:linear-gradient(135deg,#8b5cf6,#06b6d4);border:none;border-radius:14px;padding:16px;color:#fff;font-size:1.1em;font-weight:700;cursor:pointer;width:100%;margin-bottom:10px;transition:opacity .2s,transform .15s}
+.btn-main:active{opacity:.85;transform:scale(.98)}
+.btn-sub{background:#141428;border:2px solid #252545;border-radius:14px;padding:13px;color:#999;font-size:.95em;cursor:pointer;width:100%;margin-bottom:10px;transition:all .2s}
+.btn-sub:active{opacity:.8}
+.diff-row{display:flex;gap:10px;width:100%;margin-bottom:20px;max-width:380px}
+.diff-btn{flex:1;padding:12px 6px;border-radius:12px;border:2px solid #252545;background:#141428;color:#888;font-size:.85em;cursor:pointer;text-align:center;transition:all .2s}
+.diff-btn.active{border-color:#8b5cf6;color:#8b5cf6;background:#140a28}
+.game-header{width:100%;max-width:380px;display:flex;justify-content:space-between;align-items:center;padding:0 0 16px}
+.ui-moves{font-size:1.3em;font-weight:800;color:#8b5cf6}
+.ui-timer{font-size:1.3em;font-weight:800;color:#06b6d4;font-variant-numeric:tabular-nums}
+.ui-best{font-size:.85em;color:#555}
+.puzzle-grid{display:grid;gap:6px;width:100%;max-width:380px;margin-bottom:20px}
+.tile{display:flex;align-items:center;justify-content:center;border-radius:12px;font-weight:900;cursor:pointer;transition:transform .12s,background .15s;user-select:none;-webkit-user-select:none}
+.tile:active{transform:scale(.95)}
+.tile.empty{background:transparent;cursor:default}
+.tile.correct{background:linear-gradient(135deg,#1a4a1a,#0a3a0a);border:2px solid #10b981}
+.action-row{display:flex;gap:10px;width:100%;max-width:380px}
+.action-row .btn-sub{margin-bottom:0;flex:1;padding:11px 6px;font-size:.82em}
+.result-box{background:#141428;border:2px solid #252545;border-radius:22px;padding:32px 24px;text-align:center;width:100%;margin-bottom:22px}
+.r-emoji{font-size:3em;margin-bottom:10px}.r-title{font-size:1.5em;font-weight:900;margin-bottom:6px}
+.r-score{font-size:2.8em;font-weight:900;background:linear-gradient(135deg,#8b5cf6,#06b6d4);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin:10px 0}
+.r-sub{color:#666;font-size:.85em}.r-best{color:#f59e0b;font-size:.9em;margin-top:12px;font-weight:700}
+.stat-row{display:flex;gap:12px;margin-top:18px;justify-content:center}
+.stat{background:#1e1e35;border-radius:10px;padding:10px 18px;text-align:center}
+.stat-v{font-size:1.2em;font-weight:800;color:#8b5cf6}.stat-l{font-size:.7em;color:#666;margin-top:2px}
+</style>
+</head>
+<body>
+<div id="s-home" class="screen active">
+  <div class="logo">🔀</div>
+  <div class="title glow">슬라이딩 퍼즐</div>
+  <div class="sub">숫자를 순서대로 맞춰라!</div>
+  <div class="tips">👆 숫자 타일을 탭하면 빈 칸으로 이동<br>⌨️ PC: 방향키로도 조작 가능<br>✅ 1부터 순서대로 맞추면 클리어!</div>
+  <div style="width:100%;max-width:380px;font-size:.8em;color:#555;text-align:center;margin-bottom:8px">난이도 선택</div>
+  <div class="diff-row">
+    <div class="diff-btn active" id="d3" onclick="setSize(3)">3×3<br>😊 쉬움</div>
+    <div class="diff-btn" id="d4" onclick="setSize(4)">4×4<br>🤔 보통</div>
+    <div class="diff-btn" id="d5" onclick="setSize(5)">5×5<br>🔥 어려움</div>
+  </div>
+  <button class="btn-main" onclick="startGame()">▶ 게임 시작</button>
+  <button class="btn-sub" onclick="show('s-home')">🏠 홈으로</button>
+</div>
+<div id="s-game" class="screen">
+  <div class="game-header">
+    <div><div style="font-size:.7em;color:#555">이동 횟수</div><div class="ui-moves" id="movesDisp">0</div></div>
+    <div style="text-align:center"><div style="font-size:.7em;color:#555">시간</div><div class="ui-timer" id="timerDisp">00:00</div></div>
+    <div style="text-align:right"><div style="font-size:.7em;color:#555">최고</div><div class="ui-best" id="bestDisp">-</div></div>
+  </div>
+  <div class="puzzle-grid" id="puzzleGrid"></div>
+  <div class="action-row">
+    <button class="btn-sub" onclick="shuffle()">🔀 섞기</button>
+    <button class="btn-sub" onclick="show('s-home')">🏠 홈</button>
+  </div>
+</div>
+<div id="s-result" class="screen">
+  <div class="result-box">
+    <div class="r-emoji" id="rEmoji">🏆</div>
+    <div class="r-title">퍼즐 클리어!</div>
+    <div class="r-score" id="rScore">00:00</div>
+    <div class="r-sub">클리어 시간</div>
+    <div class="r-best" id="rBest"></div>
+    <div class="stat-row">
+      <div class="stat"><div class="stat-v" id="rMoves">0</div><div class="stat-l">이동 횟수</div></div>
+      <div class="stat"><div class="stat-v" id="rSize">3×3</div><div class="stat-l">난이도</div></div>
+    </div>
+  </div>
+  <button class="btn-main" onclick="startGame()">🔄 다시 하기</button>
+  <button class="btn-sub" onclick="show('s-home')">🏠 홈으로</button>
+</div>
+<script>
+let N=3,tiles=[],empty=0,moves=0,elapsed=0,timerInt=null;
+
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active');}
+function setSize(n){N=n;['d3','d4','d5'].forEach(id=>document.getElementById(id).classList.remove('active'));document.getElementById('d'+n).classList.add('active');}
+
+function isSolvable(arr){
+  let inv=0;
+  const flat=arr.filter(x=>x!==0);
+  for(let i=0;i<flat.length;i++)for(let j=i+1;j<flat.length;j++)if(flat[i]>flat[j])inv++;
+  if(N%2===1)return inv%2===0;
+  const row=Math.floor(arr.indexOf(0)/N);
+  return (inv+row)%2===1;
+}
+
+function shuffle(){
+  do{tiles=[...Array(N*N).keys()].sort(()=>Math.random()-.5);}while(!isSolvable(tiles));
+  empty=tiles.indexOf(0);
+  moves=0;elapsed=0;
+  clearInterval(timerInt);
+  timerInt=setInterval(()=>{elapsed++;updateTimerDisp();},1000);
+  renderGrid();updateUI();
+}
+
+function startGame(){
+  show('s-game');moves=0;elapsed=0;clearInterval(timerInt);
+  const bestKey=`sp_best_${N}`;
+  const b=parseInt(localStorage.getItem(bestKey)||'0');
+  document.getElementById('bestDisp').textContent=b?fmtTime(b):'-';
+  shuffle();
+}
+
+function updateTimerDisp(){const m=String(Math.floor(elapsed/60)).padStart(2,'0'),s=String(elapsed%60).padStart(2,'0');document.getElementById('timerDisp').textContent=m+':'+s;}
+function fmtTime(sec){return String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');}
+
+function updateUI(){document.getElementById('movesDisp').textContent=moves;updateTimerDisp();}
+
+const COLORS=['#4f46e5','#7c3aed','#2563eb','#0891b2','#059669','#d97706','#dc2626','#7c2d12','#1d4ed8','#065f46'];
+function tileColor(val){return COLORS[(val-1)%COLORS.length];}
+
+function renderGrid(){
+  const grid=document.getElementById('puzzleGrid');
+  const gsize=Math.min(380,window.innerWidth-40);
+  const ts=Math.floor((gsize-6*(N-1))/N);
+  grid.style.gridTemplateColumns=`repeat(${N},${ts}px)`;
+  grid.innerHTML='';
+  tiles.forEach((val,idx)=>{
+    const div=document.createElement('div');
+    div.className='tile'+(val===0?' empty':'')+(val!==0&&val===idx+1?' correct':'');
+    div.style.width=ts+'px';div.style.height=ts+'px';div.style.fontSize=Math.floor(ts*.38)+'px';
+    if(val!==0){
+      div.style.background=`linear-gradient(135deg,${tileColor(val)},${tileColor(val)}aa)`;
+      div.style.border='2px solid rgba(255,255,255,0.15)';
+      div.textContent=val;
+      div.addEventListener('click',()=>clickTile(idx));
+    }
+    grid.appendChild(div);
+  });
+}
+
+function clickTile(idx){
+  const r=Math.floor(idx/N),c=idx%N;
+  const er=Math.floor(empty/N),ec=empty%N;
+  if((Math.abs(r-er)===1&&c===ec)||(Math.abs(c-ec)===1&&r===er)){
+    [tiles[idx],tiles[empty]]=[tiles[empty],tiles[idx]];
+    empty=idx;moves++;updateUI();renderGrid();checkWin();
+  }
+}
+
+document.addEventListener('keydown',e=>{
+  if(!document.getElementById('s-game').classList.contains('active'))return;
+  const er=Math.floor(empty/N),ec=empty%N;
+  let target=-1;
+  if(e.key==='ArrowUp'&&er<N-1)target=(er+1)*N+ec;
+  else if(e.key==='ArrowDown'&&er>0)target=(er-1)*N+ec;
+  else if(e.key==='ArrowLeft'&&ec<N-1)target=er*N+ec+1;
+  else if(e.key==='ArrowRight'&&ec>0)target=er*N+ec-1;
+  if(target>=0){e.preventDefault();clickTile(target);}
+});
+
+function checkWin(){
+  if(tiles.every((v,i)=>i===N*N-1?v===0:v===i+1)){
+    clearInterval(timerInt);
+    const key=`sp_best_${N}`;
+    const prev=parseInt(localStorage.getItem(key)||'999999');
+    const isNew=elapsed<prev;
+    if(isNew)localStorage.setItem(key,elapsed);
+    document.getElementById('rScore').textContent=fmtTime(elapsed);
+    document.getElementById('rMoves').textContent=moves;
+    document.getElementById('rSize').textContent=N+'×'+N;
+    document.getElementById('rBest').textContent=isNew?'🎉 신기록!':'최고: '+fmtTime(prev);
+    document.getElementById('rEmoji').textContent=elapsed<60?'🏆':elapsed<180?'🥇':'🥈';
+    setTimeout(()=>show('s-result'),300);
+  }
+}
+</script>
+</body>
+</html>

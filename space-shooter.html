@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>🚀 스페이스 슈터 - 킬링타임천국</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{background:#0a0a15;color:#fff;font-family:'Noto Sans KR',-apple-system,sans-serif;min-height:100vh;display:flex;align-items:center;justify-content:center;overflow:hidden;touch-action:none}
+.screen{display:none;width:100%;max-width:480px;padding:24px 20px;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;animation:fadeIn .3s ease}
+.screen.active{display:flex}
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.glow{background:linear-gradient(135deg,#06b6d4,#a855f7);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.logo{font-size:3em;margin-bottom:6px}.title{font-size:2em;font-weight:900;margin-bottom:6px}
+.sub{color:#666;font-size:.9em;margin-bottom:10px;text-align:center;line-height:1.6}
+.tips{background:#141428;border:1px solid #252545;border-radius:12px;padding:14px 16px;width:100%;margin-bottom:28px;font-size:.82em;color:#888;line-height:1.8}
+.btn-main{background:linear-gradient(135deg,#06b6d4,#a855f7);border:none;border-radius:14px;padding:16px;color:#fff;font-size:1.1em;font-weight:700;cursor:pointer;width:100%;margin-bottom:10px;transition:opacity .2s,transform .15s}
+.btn-main:active{opacity:.85;transform:scale(.98)}
+.btn-sub{background:#141428;border:2px solid #252545;border-radius:14px;padding:14px;color:#999;font-size:.95em;cursor:pointer;width:100%;margin-bottom:10px;transition:all .2s}
+.btn-sub:active{opacity:.8}
+#s-game{padding:0}
+.game-ui{position:fixed;top:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;padding:12px 20px;display:flex;justify-content:space-between;align-items:center;z-index:10;pointer-events:none}
+.ui-score{font-size:1.4em;font-weight:800;color:#06b6d4}
+.ui-wave{font-size:1em;color:#a855f7;font-weight:700}
+.ui-lives{font-size:1em;color:#ef4444}
+#gc{display:block;touch-action:none}
+.result-box{background:#141428;border:2px solid #252545;border-radius:22px;padding:32px 24px;text-align:center;width:100%;margin-bottom:22px}
+.r-emoji{font-size:3em;margin-bottom:10px}.r-title{font-size:1.5em;font-weight:900;margin-bottom:6px}
+.r-score{font-size:3.5em;font-weight:900;line-height:1;margin:10px 0;background:linear-gradient(135deg,#06b6d4,#a855f7);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.r-sub{color:#666;font-size:.85em}.r-best{color:#f59e0b;font-size:.9em;margin-top:12px;font-weight:700}
+.stat-row{display:flex;gap:12px;margin-top:18px;justify-content:center}
+.stat{background:#1e1e35;border-radius:10px;padding:10px 20px;text-align:center}
+.stat-v{font-size:1.3em;font-weight:800;color:#06b6d4}.stat-l{font-size:.7em;color:#666;margin-top:2px}
+</style>
+</head>
+<body>
+<div id="s-home" class="screen active">
+  <div class="logo">👾</div>
+  <div class="title glow">스페이스 슈터</div>
+  <div class="sub">쏟아지는 적을 격파하라!</div>
+  <div class="tips">
+    🖱️ <b>PC</b>: 마우스 이동 + 자동 발사<br>
+    👆 <b>모바일</b>: 터치 드래그로 이동<br>
+    💥 보스는 웨이브마다 등장! 약점을 공략하라<br>
+    ⭐ 아이템을 먹으면 강력해진다
+  </div>
+  <button class="btn-main" id="startBtn">▶ 게임 시작</button>
+  <button class="btn-sub" onclick="show('s-home')">🏠 홈으로</button>
+</div>
+<div id="s-game" class="screen">
+  <div class="game-ui">
+    <div class="ui-score" id="scoreDisp">0</div>
+    <div class="ui-wave" id="waveDisp">WAVE 1</div>
+    <div class="ui-lives" id="livesDisp">❤️❤️❤️</div>
+  </div>
+  <canvas id="gc"></canvas>
+</div>
+<div id="s-result" class="screen">
+  <div class="result-box">
+    <div class="r-emoji" id="rEmoji">👾</div>
+    <div class="r-title">게임 오버!</div>
+    <div class="r-score" id="rScore">0</div>
+    <div class="r-sub">점수</div>
+    <div class="r-best" id="rBest"></div>
+    <div class="stat-row">
+      <div class="stat"><div class="stat-v" id="rWave">1</div><div class="stat-l">도달 웨이브</div></div>
+      <div class="stat"><div class="stat-v" id="rKills">0</div><div class="stat-l">격파 수</div></div>
+    </div>
+  </div>
+  <button class="btn-main" id="retryBtn">🔄 다시 하기</button>
+  <button class="btn-sub" onclick="show('s-home')">🏠 홈으로</button>
+</div>
+<script>
+const canvas=document.getElementById('gc'),ctx=canvas.getContext('2d');
+let W,H,animId;
+let player,bullets,enemies,enemyBullets,particles,items;
+let score=0,lives=3,wave=1,kills=0;
+let shootTimer=0,enemyShootTimer=0,spawnTimer=0,frameCount=0;
+let isBossWave=false,boss=null,bossDefeated=false;
+let best=parseInt(localStorage.getItem('ss_best')||'0');
+let touchX=null;
+const STARS=[];
+
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active');if(id==='s-game')resizeCanvas();}
+function resizeCanvas(){const vw=Math.min(480,window.innerWidth),vh=window.innerHeight;canvas.width=vw;canvas.height=vh;W=vw;H=vh;}
+
+function initStars(){STARS.length=0;for(let i=0;i<80;i++)STARS.push({x:Math.random()*480,y:Math.random()*800,s:Math.random()*2+.5,sp:Math.random()*.5+.2});}
+
+function startGame(){
+  show('s-game');resizeCanvas();initStars();
+  player={x:W/2,y:H-80,w:36,h:36,speed:6,power:1,invincible:0};
+  bullets=[];enemies=[];enemyBullets=[];particles=[];items=[];
+  score=0;lives=3;wave=1;kills=0;shootTimer=0;enemyShootTimer=0;spawnTimer=0;frameCount=0;
+  isBossWave=false;boss=null;
+  spawnWave();
+  updateUI();
+  if(animId)cancelAnimationFrame(animId);
+  loop();
+}
+
+function spawnWave(){
+  isBossWave=(wave%5===0);
+  if(isBossWave){
+    boss={x:W/2,y:80,w:70,h:50,hp:20+wave*3,maxHp:20+wave*3,vx:2,phase:0,fireTimer:0,color:'#ef4444'};
+    bossDefeated=false;
+  } else {
+    const rows=Math.min(3,1+Math.floor(wave/2)),cols=Math.min(8,4+wave);
+    const sw=Math.min(W-40,cols*50);
+    const startX=(W-sw)/2+20;
+    for(let r=0;r<rows;r++){
+      for(let c=0;c<cols;c++){
+        const types=['👾','👽','🛸'];
+        enemies.push({
+          x:startX+c*(sw/(cols-1||1)),y:60+r*50,
+          w:32,h:32,
+          vx:1+wave*.2,vy:0,
+          hp:r===0?2:1,
+          type:types[r%3],
+          dir:1,dropY:60+r*50,
+          fireRate:0.003+wave*.001
+        });
+      }
+    }
+  }
+}
+
+function updateUI(){
+  document.getElementById('scoreDisp').textContent=score;
+  document.getElementById('waveDisp').textContent=isBossWave?'👾 BOSS!':'WAVE '+wave;
+  document.getElementById('livesDisp').textContent='❤️'.repeat(lives);
+}
+
+function loop(){animId=requestAnimationFrame(loop);update();draw();}
+
+function update(){
+  frameCount++;
+
+  // Stars
+  STARS.forEach(s=>{s.y=(s.y+s.sp)%(H||800);});
+
+  // Player movement via mouse/touch
+  if(touchX!==null){
+    const dx=touchX-player.x;
+    player.x+=dx*0.15;
+  }
+  player.x=Math.max(player.w/2,Math.min(W-player.w/2,player.x));
+  if(player.invincible>0)player.invincible--;
+
+  // Auto shoot
+  shootTimer++;
+  if(shootTimer>=(12-player.power*2)){
+    shootTimer=0;
+    bullets.push({x:player.x,y:player.y-player.h/2,vy:-12,w:4,h:12,power:player.power});
+    if(player.power>=3){
+      bullets.push({x:player.x-14,y:player.y-player.h/4,vy:-12,w:4,h:12,power:1,vx:-0.5});
+      bullets.push({x:player.x+14,y:player.y-player.h/4,vy:-12,w:4,h:12,power:1,vx:0.5});
+    }
+  }
+
+  // Bullets
+  bullets=bullets.filter(b=>{
+    b.x+=(b.vx||0);b.y+=b.vy;
+    if(b.y<-20)return false;
+    // Boss
+    if(boss&&!bossDefeated){
+      if(b.x>boss.x-boss.w/2&&b.x<boss.x+boss.w/2&&b.y>boss.y-boss.h/2&&b.y<boss.y+boss.h/2){
+        boss.hp-=b.power;
+        for(let i=0;i<4;i++)particles.push(mkP(b.x,b.y,'#f59e0b'));
+        if(boss.hp<=0){killBoss();return false;}
+        return false;
+      }
+    }
+    // Enemies
+    for(let i=enemies.length-1;i>=0;i--){
+      const e=enemies[i];
+      if(b.x>e.x-e.w/2&&b.x<e.x+e.w/2&&b.y>e.y-e.h/2&&b.y<e.y+e.h/2){
+        e.hp-=b.power;
+        for(let j=0;j<5;j++)particles.push(mkP(e.x,e.y,'#f59e0b'));
+        if(e.hp<=0){
+          score+=100+wave*10;kills++;
+          if(Math.random()<.15)items.push({x:e.x,y:e.y,vy:2,type:Math.random()<.5?'power':'shield',emoji:Math.random()<.5?'⚡':'🛡️'});
+          enemies.splice(i,1);updateUI();
+        }
+        return false;
+      }
+    }
+    return true;
+  });
+
+  // Boss movement
+  if(boss&&!bossDefeated){
+    boss.x+=boss.vx*(1+boss.phase*.3);
+    if(boss.x>W-boss.w/2||boss.x<boss.w/2)boss.vx*=-1;
+    if(boss.hp<boss.maxHp*0.5)boss.phase=1;
+    // Boss fire
+    boss.fireTimer++;
+    const fr=boss.phase?20:30;
+    if(boss.fireTimer>=fr){
+      boss.fireTimer=0;
+      const spread=boss.phase?3:1;
+      for(let s=-spread;s<=spread;s+=boss.phase?1:2){
+        enemyBullets.push({x:boss.x+s*15,y:boss.y+boss.h/2,vx:s*.8,vy:5,r:6,color:'#ef4444'});
+      }
+    }
+  }
+
+  // Enemy movement
+  let hitWall=false;
+  enemies.forEach(e=>{
+    e.x+=e.vx*e.dir;
+    if(e.x>W-20||e.x<20)hitWall=true;
+    if(Math.random()<e.fireRate)enemyBullets.push({x:e.x,y:e.y+e.h/2,vx:(Math.random()-.5)*2,vy:4+wave*.3,r:5,color:'#a855f7'});
+  });
+  if(hitWall){
+    enemies.forEach(e=>{e.dir*=-1;e.y+=20;});
+    // Check if enemies reached player
+    if(enemies.some(e=>e.y>H-100)){endGame();return;}
+  }
+
+  // Enemy bullets
+  enemyBullets=enemyBullets.filter(b=>{
+    b.x+=b.vx;b.y+=b.vy;
+    if(b.y>H)return false;
+    if(player.invincible===0){
+      const dx=b.x-player.x,dy=b.y-player.y;
+      if(Math.sqrt(dx*dx+dy*dy)<player.w/2+b.r){
+        hitPlayer();return false;
+      }
+    }
+    return true;
+  });
+
+  // Items
+  items=items.filter(it=>{
+    it.y+=it.vy;
+    if(it.y>H)return false;
+    const dx=it.x-player.x,dy=it.y-player.y;
+    if(Math.abs(dx)<player.w/2+12&&Math.abs(dy)<player.h/2+12){
+      if(it.type==='power'){player.power=Math.min(3,player.power+1);}
+      else{lives=Math.min(5,lives+1);updateUI();}
+      for(let i=0;i<8;i++)particles.push(mkP(it.x,it.y,'#10b981'));
+      return false;
+    }
+    return true;
+  });
+
+  // Particles
+  particles=particles.filter(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.1;p.life-=p.decay;return p.life>0;});
+
+  // Next wave
+  if(!isBossWave&&enemies.length===0){
+    wave++;spawnWave();updateUI();
+  }
+}
+
+function killBoss(){
+  bossDefeated=true;score+=500+wave*50;kills++;
+  for(let i=0;i<30;i++)particles.push(mkP(boss.x+(Math.random()-.5)*boss.w,boss.y+(Math.random()-.5)*boss.h,'#f59e0b'));
+  for(let i=0;i<30;i++)particles.push(mkP(boss.x+(Math.random()-.5)*boss.w,boss.y+(Math.random()-.5)*boss.h,'#ef4444'));
+  boss=null;
+  setTimeout(()=>{wave++;spawnWave();updateUI();},1200);
+}
+
+function hitPlayer(){
+  lives--;updateUI();player.invincible=120;player.power=Math.max(1,player.power-1);
+  if(lives<=0){endGame();}
+}
+
+function mkP(x,y,color){
+  const a=Math.random()*Math.PI*2,s=2+Math.random()*4;
+  return{x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,r:3+Math.random()*3,color,life:1,decay:.04+Math.random()*.04};
+}
+
+function draw(){
+  ctx.fillStyle='#0a0a15';ctx.fillRect(0,0,W,H);
+  // Stars
+  STARS.forEach(s=>{ctx.beginPath();ctx.arc(s.x%W,s.y,s.s,0,Math.PI*2);ctx.fillStyle='rgba(255,255,255,0.4)';ctx.fill();});
+
+  // Enemies
+  enemies.forEach(e=>{ctx.font=`${e.w}px serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(e.type,e.x,e.y);});
+
+  // Boss
+  if(boss){
+    ctx.font=`${boss.w}px serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('👾',boss.x,boss.y);
+    // HP bar
+    const bw=140,bh=10,bx=(W-bw)/2,by=18;
+    ctx.fillStyle='#252545';ctx.beginPath();ctx.roundRect(bx,by,bw,bh,[5]);ctx.fill();
+    const hp=boss.hp/boss.maxHp;
+    const hg=ctx.createLinearGradient(bx,0,bx+bw,0);
+    hg.addColorStop(0,'#10b981');hg.addColorStop(1,'#ef4444');
+    ctx.fillStyle=hg;ctx.beginPath();ctx.roundRect(bx,by,bw*hp,bh,[5]);ctx.fill();
+    ctx.fillStyle='#fff';ctx.font='bold 10px sans-serif';ctx.textAlign='center';ctx.fillText('BOSS',W/2,by+bh+12);
+  }
+
+  // Bullets
+  bullets.forEach(b=>{
+    const g=ctx.createLinearGradient(b.x,b.y,b.x,b.y-b.h);
+    g.addColorStop(0,'#06b6d4');g.addColorStop(1,'transparent');
+    ctx.fillStyle=g;ctx.beginPath();ctx.roundRect(b.x-b.w/2,b.y-b.h,b.w,b.h,[2]);ctx.fill();
+  });
+
+  // Enemy bullets
+  enemyBullets.forEach(b=>{
+    ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,Math.PI*2);
+    const g=ctx.createRadialGradient(b.x,b.y,0,b.x,b.y,b.r);
+    g.addColorStop(0,'#fff');g.addColorStop(1,b.color);
+    ctx.fillStyle=g;ctx.fill();
+  });
+
+  // Items
+  items.forEach(it=>{ctx.font='20px serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(it.emoji,it.x,it.y);});
+
+  // Particles
+  particles.forEach(p=>{ctx.globalAlpha=p.life;ctx.beginPath();ctx.arc(p.x,p.y,p.r*p.life,0,Math.PI*2);ctx.fillStyle=p.color;ctx.fill();});
+  ctx.globalAlpha=1;
+
+  // Player
+  if(player.invincible===0||Math.floor(frameCount/4)%2===0){
+    ctx.font=`${player.w*1.1}px serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('🚀',player.x,player.y);
+    // Power indicator
+    if(player.power>1){
+      ctx.fillStyle='rgba(6,182,212,0.15)';ctx.beginPath();ctx.arc(player.x,player.y,player.w*(player.power*.4),0,Math.PI*2);ctx.fill();
+    }
+  }
+}
+
+function endGame(){
+  cancelAnimationFrame(animId);
+  const isNew=score>best;if(isNew){best=score;localStorage.setItem('ss_best',best);}
+  document.getElementById('rScore').textContent=score;
+  document.getElementById('rWave').textContent=wave;
+  document.getElementById('rKills').textContent=kills;
+  document.getElementById('rBest').textContent=isNew?'🎉 신기록!':'최고: '+best;
+  document.getElementById('rEmoji').textContent=score>=5000?'🏆':score>=1000?'🥇':'👾';
+  setTimeout(()=>show('s-result'),400);
+}
+
+canvas.addEventListener('mousemove',e=>{const r=canvas.getBoundingClientRect();player.x=e.clientX-r.left;});
+canvas.addEventListener('touchmove',e=>{e.preventDefault();const r=canvas.getBoundingClientRect();touchX=e.touches[0].clientX-r.left;},{passive:false});
+canvas.addEventListener('touchend',()=>{touchX=null;},{passive:true});
+document.getElementById('startBtn').addEventListener('click',e=>{e.stopPropagation();startGame();});
+document.getElementById('retryBtn').addEventListener('click',e=>{e.stopPropagation();startGame();});
+</script>
+</body>
+</html>

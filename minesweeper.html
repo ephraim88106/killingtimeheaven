@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>💣 지뢰찾기 - 킬링타임천국</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{background:#0a0a15;color:#fff;font-family:'Noto Sans KR',-apple-system,sans-serif;min-height:100vh;display:flex;align-items:center;justify-content:center;overflow:hidden;touch-action:manipulation}
+.screen{display:none;width:100%;max-width:420px;padding:20px 16px;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;animation:fadeIn .3s ease}
+.screen.active{display:flex}
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.glow{background:linear-gradient(135deg,#ef4444,#f59e0b);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.logo{font-size:3em;margin-bottom:6px}.title{font-size:2em;font-weight:900;margin-bottom:6px}
+.sub{color:#666;font-size:.9em;margin-bottom:10px;text-align:center;line-height:1.6}
+.tips{background:#141428;border:1px solid #252545;border-radius:12px;padding:14px 16px;width:100%;margin-bottom:18px;font-size:.82em;color:#888;line-height:1.8}
+.btn-main{background:linear-gradient(135deg,#ef4444,#f59e0b);border:none;border-radius:14px;padding:15px;color:#fff;font-size:1.05em;font-weight:700;cursor:pointer;width:100%;margin-bottom:10px;transition:opacity .2s,transform .15s}
+.btn-main:active{opacity:.85;transform:scale(.98)}
+.btn-sub{background:#141428;border:2px solid #252545;border-radius:14px;padding:12px;color:#999;font-size:.92em;cursor:pointer;width:100%;margin-bottom:10px;transition:all .2s}
+.btn-sub:active{opacity:.8}
+.diff-row{display:flex;gap:8px;width:100%;margin-bottom:18px;max-width:380px}
+.diff-btn{flex:1;padding:11px 4px;border-radius:12px;border:2px solid #252545;background:#141428;color:#888;font-size:.78em;cursor:pointer;text-align:center;transition:all .2s}
+.diff-btn.active{border-color:#ef4444;color:#ef4444;background:#2a0a0a}
+.game-header{width:100%;max-width:380px;display:flex;justify-content:space-between;align-items:center;padding:0 0 12px}
+.ui-mines{font-size:1.3em;font-weight:800;color:#ef4444}
+.ui-timer{font-size:1.3em;font-weight:800;color:#06b6d4;font-variant-numeric:tabular-nums}
+.ui-face{font-size:1.8em;cursor:pointer;user-select:none}
+.board-wrap{overflow:auto;width:100%;max-width:380px;margin-bottom:14px}
+.board{display:inline-grid;gap:3px;padding:6px;background:#141428;border-radius:12px;border:2px solid #252545}
+.cell{display:flex;align-items:center;justify-content:center;border-radius:6px;cursor:pointer;font-weight:800;user-select:none;-webkit-user-select:none;transition:background .1s,transform .1s;touch-action:manipulation}
+.cell.hidden{background:#252545}
+.cell.hidden:active{background:#303050;transform:scale(.92)}
+.cell.revealed{background:#141428;cursor:default}
+.cell.flagged{background:#252545}
+.cell.mine-hit{background:#ef4444}
+.cell.mine-show{background:#141428}
+.n1{color:#3b82f6}.n2{color:#10b981}.n3{color:#ef4444}.n4{color:#7c3aed}.n5{color:#92400e}.n6{color:#06b6d4}.n7{color:#111}.n8{color:#666}
+.flag-toggle{display:flex;align-items:center;gap:8px;padding:10px 14px;background:#141428;border:2px solid #252545;border-radius:12px;cursor:pointer;margin-bottom:12px;width:100%;max-width:380px}
+.flag-toggle.active{border-color:#f59e0b;background:#1a1400}
+.flag-label{font-size:.9em;color:#888}
+.flag-label.active{color:#f59e0b}
+.result-box{background:#141428;border:2px solid #252545;border-radius:22px;padding:28px 20px;text-align:center;width:100%;margin-bottom:20px}
+.r-emoji{font-size:3em;margin-bottom:10px}.r-title{font-size:1.4em;font-weight:900;margin-bottom:6px}
+.r-score{font-size:2.8em;font-weight:900;background:linear-gradient(135deg,#ef4444,#f59e0b);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin:10px 0}
+.r-sub{color:#666;font-size:.85em}.r-best{color:#f59e0b;font-size:.9em;margin-top:10px;font-weight:700}
+.stat-row{display:flex;gap:10px;margin-top:16px;justify-content:center}
+.stat{background:#1e1e35;border-radius:10px;padding:10px 16px;text-align:center}
+.stat-v{font-size:1.2em;font-weight:800;color:#ef4444}.stat-l{font-size:.7em;color:#666;margin-top:2px}
+</style>
+</head>
+<body>
+<div id="s-home" class="screen active">
+  <div class="logo">💣</div>
+  <div class="title glow">지뢰찾기</div>
+  <div class="sub">지뢰를 피하고 모든 칸을 열어라!</div>
+  <div class="tips">👆 <b>열기</b>: 셀 탭/클릭<br>🚩 <b>깃발</b>: 하단 깃발 모드 ON 후 탭<br>🛡️ <b>첫 클릭은 절대 지뢰 없음!</b></div>
+  <div style="width:100%;max-width:380px;font-size:.8em;color:#555;text-align:center;margin-bottom:8px">난이도</div>
+  <div class="diff-row">
+    <div class="diff-btn active" id="d-easy" onclick="setDiff('easy')">😊 쉬움<br>9×9 · 10개</div>
+    <div class="diff-btn" id="d-med" onclick="setDiff('medium')">🤔 보통<br>12×12 · 25개</div>
+    <div class="diff-btn" id="d-hard" onclick="setDiff('hard')">🔥 어려움<br>14×14 · 40개</div>
+  </div>
+  <button class="btn-main" onclick="startGame()">▶ 게임 시작</button>
+  <button class="btn-sub" onclick="show('s-home')">🏠 홈으로</button>
+</div>
+<div id="s-game" class="screen">
+  <div class="game-header">
+    <div>💣 <span class="ui-mines" id="minesDisp">10</span></div>
+    <div class="ui-face" id="face" onclick="startGame()">🙂</div>
+    <div>⏱️ <span class="ui-timer" id="timerDisp">0</span></div>
+  </div>
+  <div class="board-wrap"><div class="board" id="board"></div></div>
+  <div class="flag-toggle" id="flagToggle" onclick="toggleFlag()">
+    🚩 <span class="flag-label" id="flagLabel">깃발 모드 OFF (탭하면 열기)</span>
+  </div>
+  <button class="btn-sub" onclick="show('s-home')">🏠 홈으로</button>
+</div>
+<div id="s-result" class="screen">
+  <div class="result-box">
+    <div class="r-emoji" id="rEmoji">🏆</div>
+    <div class="r-title" id="rTitle">클리어!</div>
+    <div class="r-score" id="rScore">0s</div>
+    <div class="r-sub">클리어 시간</div>
+    <div class="r-best" id="rBest"></div>
+    <div class="stat-row">
+      <div class="stat"><div class="stat-v" id="rFlags">0</div><div class="stat-l">깃발 사용</div></div>
+      <div class="stat"><div class="stat-v" id="rDiff">쉬움</div><div class="stat-l">난이도</div></div>
+    </div>
+  </div>
+  <button class="btn-main" onclick="startGame()">🔄 다시 하기</button>
+  <button class="btn-sub" onclick="show('s-home')">🏠 홈으로</button>
+</div>
+<script>
+const DIFFS={easy:{r:9,c:9,m:10},medium:{r:12,c:12,m:25},hard:{r:14,c:14,m:40}};
+let diff='easy',rows,cols,mines;
+let board=[],revealed=[],flagged=[],minePos=new Set();
+let firstClick=true,gameOver=false,elapsed=0,timerInt=null,flagMode=false,flagsUsed=0;
+
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active');}
+function setDiff(d){diff=d;['easy','med','hard'].forEach(x=>document.getElementById('d-'+x).classList.remove('active'));document.getElementById('d-'+d).classList.add('active');}
+
+function startGame(){
+  show('s-game');
+  const cfg=DIFFS[diff];rows=cfg.r;cols=cfg.c;mines=cfg.m;
+  board=Array(rows).fill(null).map(()=>Array(cols).fill(0));
+  revealed=Array(rows).fill(null).map(()=>Array(cols).fill(false));
+  flagged=Array(rows).fill(null).map(()=>Array(cols).fill(false));
+  minePos.clear();firstClick=true;gameOver=false;elapsed=0;flagsUsed=0;flagMode=false;
+  clearInterval(timerInt);
+  document.getElementById('minesDisp').textContent=mines;
+  document.getElementById('timerDisp').textContent='0';
+  document.getElementById('face').textContent='🙂';
+  updateFlagToggle();
+  renderBoard();
+}
+
+function placeMines(sr,sc){
+  const safe=new Set([[sr,sc],[sr-1,sc],[sr+1,sc],[sr,sc-1],[sr,sc+1],[sr-1,sc-1],[sr-1,sc+1],[sr+1,sc-1],[sr+1,sc+1]].filter(([r,c])=>r>=0&&r<rows&&c>=0&&c<cols).map(([r,c])=>r*cols+c));
+  let placed=0;
+  while(placed<mines){
+    const idx=Math.floor(Math.random()*rows*cols);
+    if(!minePos.has(idx)&&!safe.has(idx)){minePos.add(idx);placed++;}
+  }
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++)if(minePos.has(r*cols+c))board[r][c]=-1;
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++)if(board[r][c]!==-1){
+    let cnt=0;
+    neighbors(r,c).forEach(([nr,nc])=>{if(board[nr][nc]===-1)cnt++;});
+    board[r][c]=cnt;
+  }
+}
+
+function neighbors(r,c){const nb=[];for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++)if((dr||dc)&&r+dr>=0&&r+dr<rows&&c+dc>=0&&c+dc<cols)nb.push([r+dr,c+dc]);return nb;}
+
+function reveal(r,c){
+  if(r<0||r>=rows||c<0||c>=cols||revealed[r][c]||flagged[r][c])return;
+  revealed[r][c]=true;
+  if(board[r][c]===0)neighbors(r,c).forEach(([nr,nc])=>reveal(nr,nc));
+}
+
+function clickCell(r,c){
+  if(gameOver||revealed[r][c])return;
+  if(flagMode){toggleFlag2(r,c);return;}
+  if(flagged[r][c])return;
+  if(firstClick){firstClick=false;placeMines(r,c);timerInt=setInterval(()=>{elapsed++;document.getElementById('timerDisp').textContent=elapsed;},1000);}
+  if(board[r][c]===-1){document.getElementById('face').textContent='😵';clearInterval(timerInt);gameOver=true;showMines(r,c);setTimeout(()=>endGame(false),800);return;}
+  reveal(r,c);renderBoard();checkWin();
+}
+
+function toggleFlag2(r,c){
+  if(revealed[r][c])return;
+  flagged[r][c]=!flagged[r][c];
+  if(flagged[r][c])flagsUsed++;else flagsUsed--;
+  const rem=mines-flagsUsed;
+  document.getElementById('minesDisp').textContent=Math.max(0,rem);
+  renderBoard();
+}
+
+function toggleFlag(){flagMode=!flagMode;updateFlagToggle();}
+function updateFlagToggle(){
+  const t=document.getElementById('flagToggle'),l=document.getElementById('flagLabel');
+  t.classList.toggle('active',flagMode);l.classList.toggle('active',flagMode);
+  l.textContent=flagMode?'🚩 깃발 모드 ON (탭하면 깃발)':'깃발 모드 OFF (탭하면 열기)';
+}
+
+function showMines(hr,hc){
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+    if(minePos.has(r*cols+c))revealed[r][c]=true;
+  }
+  renderBoard(hr,hc);
+}
+
+const COLORS=['','#3b82f6','#10b981','#ef4444','#7c3aed','#92400e','#06b6d4','#111','#666'];
+function renderBoard(hitR=-1,hitC=-1){
+  const b=document.getElementById('board');
+  const maxW=Math.min(380,window.innerWidth-32);
+  const cs=Math.max(24,Math.floor((maxW-6*(cols-1)-12)/cols));
+  b.style.gridTemplateColumns=`repeat(${cols},${cs}px)`;
+  b.innerHTML='';
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+    const div=document.createElement('div');
+    div.className='cell';div.style.width=cs+'px';div.style.height=cs+'px';div.style.fontSize=Math.floor(cs*.5)+'px';
+    if(r===hitR&&c===hitC){div.classList.add('mine-hit');div.textContent='💥';}
+    else if(revealed[r][c]){
+      div.classList.add('revealed');
+      if(board[r][c]===-1){div.textContent='💣';}
+      else if(board[r][c]>0){div.textContent=board[r][c];div.classList.add('n'+board[r][c]);div.style.color=COLORS[board[r][c]];}
+    } else if(flagged[r][c]){div.classList.add('flagged');div.textContent='🚩';}
+    else{div.classList.add('hidden');}
+    div.addEventListener('click',()=>clickCell(r,c));
+    b.appendChild(div);
+  }
+}
+
+function checkWin(){
+  const totalCells=rows*cols;const revCount=revealed.flat().filter(Boolean).length;
+  if(revCount===totalCells-mines){clearInterval(timerInt);gameOver=true;document.getElementById('face').textContent='😎';setTimeout(()=>endGame(true),400);}
+}
+
+function endGame(win){
+  const key=`ms_best_${diff}`;const prev=parseInt(localStorage.getItem(key)||'999999');
+  const isNew=win&&elapsed<prev;if(isNew)localStorage.setItem(key,elapsed);
+  document.getElementById('rScore').textContent=elapsed+'s';
+  document.getElementById('rFlags').textContent=flagsUsed;
+  document.getElementById('rDiff').textContent={easy:'쉬움',medium:'보통',hard:'어려움'}[diff];
+  document.getElementById('rBest').textContent=win?(isNew?'🎉 신기록!':'최고: '+(prev===999999?'-':prev+'s')):'...';
+  document.getElementById('rEmoji').textContent=win?(elapsed<30?'🏆':elapsed<60?'🥇':'🥈'):'💀';
+  document.getElementById('rTitle').textContent=win?'지뢰 제거 완료!':'펑! 💣';
+  show('s-result');
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>🧱 블록 깨기 - 킬링타임천국</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{background:#0a0a15;color:#fff;font-family:'Noto Sans KR',-apple-system,sans-serif;min-height:100vh;display:flex;align-items:center;justify-content:center;overflow:hidden;touch-action:none}
+.screen{display:none;width:100%;max-width:480px;padding:24px 20px;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;animation:fadeIn .3s ease}
+.screen.active{display:flex}
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.glow{background:linear-gradient(135deg,#f59e0b,#ef4444);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.logo{font-size:3em;margin-bottom:6px}
+.title{font-size:2em;font-weight:900;margin-bottom:6px}
+.sub{color:#666;font-size:.9em;margin-bottom:10px;text-align:center;line-height:1.6}
+.tips{background:#141428;border:1px solid #252545;border-radius:12px;padding:14px 16px;width:100%;margin-bottom:28px;font-size:.82em;color:#888;line-height:1.8}
+.btn-main{background:linear-gradient(135deg,#f59e0b,#ef4444);border:none;border-radius:14px;padding:16px;color:#fff;font-size:1.1em;font-weight:700;cursor:pointer;width:100%;margin-bottom:10px;transition:opacity .2s,transform .15s}
+.btn-main:active{opacity:.85;transform:scale(.98)}
+.btn-sub{background:#141428;border:2px solid #252545;border-radius:14px;padding:14px;color:#999;font-size:.95em;cursor:pointer;width:100%;margin-bottom:10px;transition:all .2s}
+.btn-sub:active{opacity:.8}
+#s-game{padding:0}
+.game-ui{position:fixed;top:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;padding:12px 20px;display:flex;justify-content:space-between;align-items:center;z-index:10;pointer-events:none}
+.ui-score{font-size:1.4em;font-weight:800;color:#f59e0b}
+.ui-lives{font-size:1em;color:#ef4444}
+.ui-level{font-size:1em;color:#06b6d4;font-weight:700}
+#gc{display:block;touch-action:none;cursor:none}
+.result-box{background:#141428;border:2px solid #252545;border-radius:22px;padding:32px 24px;text-align:center;width:100%;margin-bottom:22px}
+.r-emoji{font-size:3em;margin-bottom:10px}
+.r-title{font-size:1.5em;font-weight:900;margin-bottom:6px}
+.r-score{font-size:3.5em;font-weight:900;line-height:1;margin:10px 0;background:linear-gradient(135deg,#f59e0b,#ef4444);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.r-sub{color:#666;font-size:.85em}
+.r-best{color:#f59e0b;font-size:.9em;margin-top:12px;font-weight:700}
+.stat-row{display:flex;gap:12px;margin-top:18px;justify-content:center}
+.stat{background:#1e1e35;border-radius:10px;padding:10px 20px;text-align:center}
+.stat-v{font-size:1.3em;font-weight:800;color:#f59e0b}
+.stat-l{font-size:.7em;color:#666;margin-top:2px}
+</style>
+</head>
+<body>
+<div id="s-home" class="screen active">
+  <div class="logo">🧱</div>
+  <div class="title glow">블록 깨기</div>
+  <div class="sub">공을 튕겨 모든 블록을 깨라!</div>
+  <div class="tips">
+    🖱️ <b>PC</b>: 마우스로 패들 이동, 클릭으로 발사<br>
+    👆 <b>모바일</b>: 터치로 패들 이동, 탭으로 발사<br>
+    🎁 아이템 블록을 깨면 보너스 효과!
+  </div>
+  <button class="btn-main" id="startBtn">▶ 게임 시작</button>
+  <button class="btn-sub" onclick="show('s-home')">🏠 홈으로</button>
+</div>
+<div id="s-game" class="screen">
+  <div class="game-ui">
+    <div class="ui-score" id="scoreDisp">0</div>
+    <div class="ui-level" id="levelDisp">LV 1</div>
+    <div class="ui-lives" id="livesDisp">❤️❤️❤️</div>
+  </div>
+  <canvas id="gc"></canvas>
+</div>
+<div id="s-result" class="screen">
+  <div class="result-box">
+    <div class="r-emoji" id="rEmoji">🏆</div>
+    <div class="r-title" id="rTitle">클리어!</div>
+    <div class="r-score" id="rScore">0</div>
+    <div class="r-sub">점수</div>
+    <div class="r-best" id="rBest"></div>
+    <div class="stat-row">
+      <div class="stat"><div class="stat-v" id="rLevel">1</div><div class="stat-l">클리어 레벨</div></div>
+      <div class="stat"><div class="stat-v" id="rLives">3</div><div class="stat-l">남은 목숨</div></div>
+    </div>
+  </div>
+  <button class="btn-main" id="retryBtn">🔄 다시 하기</button>
+  <button class="btn-sub" onclick="show('s-home')">🏠 홈으로</button>
+</div>
+<script>
+const canvas=document.getElementById('gc'),ctx=canvas.getContext('2d');
+let W,H,animId,gameState='idle';
+let paddle,ball,blocks,particles,items;
+let score=0,lives=3,level=1;
+let best=parseInt(localStorage.getItem('bb_best')||'0');
+const PADDLE_H=12,BALL_R=8;
+const ITEM_TYPES=[{type:'wide',color:'#10b981',emoji:'➕'},{type:'life',color:'#ef4444',emoji:'❤️'},{type:'multi',color:'#a855f7',emoji:'✨'}];
+let balls=[];
+
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active');if(id==='s-game')resizeCanvas();}
+
+function resizeCanvas(){
+  const vw=Math.min(480,window.innerWidth),vh=window.innerHeight;
+  canvas.width=vw;canvas.height=vh;W=vw;H=vh;
+}
+
+function makePaddle(){return{x:W/2,y:H-60,w:Math.min(100,W*0.22),h:PADDLE_H,target:W/2};}
+function makeBall(x,y,vx,vy){return{x:x||W/2,y:y||(H-80),vx:vx||(Math.random()<.5?4:-4),vy:vy||-5,r:BALL_R,active:true};}
+
+function makeBlocks(){
+  const bw=Math.floor((W-40)/10),bh=22,pad=4;
+  const rows=level+3,cols=10;
+  const bks=[];
+  const colors=['#ef4444','#f59e0b','#10b981','#3b82f6','#a855f7','#ec4899'];
+  for(let r=0;r<rows;r++){
+    for(let c=0;c<cols;c++){
+      const hp=r<2?2:1;
+      const isItem=Math.random()<0.08;
+      bks.push({
+        x:20+c*(bw+pad),y:60+r*(bh+pad),w:bw,h:bh,
+        hp,maxHp:hp,
+        color:colors[r%colors.length],
+        item:isItem?ITEM_TYPES[Math.floor(Math.random()*ITEM_TYPES.length)]:null,
+        alive:true
+      });
+    }
+  }
+  return bks;
+}
+
+function startGame(){
+  show('s-game');resizeCanvas();
+  score=0;lives=3;level=1;
+  paddle=makePaddle();
+  balls=[makeBall()];
+  balls[0].active=false;// wait for launch
+  gameState='launch';
+  blocks=makeBlocks();
+  particles=[];items=[];
+  updateUI();
+  if(animId)cancelAnimationFrame(animId);
+  loop();
+}
+
+function updateUI(){
+  document.getElementById('scoreDisp').textContent=score;
+  document.getElementById('levelDisp').textContent='LV '+level;
+  document.getElementById('livesDisp').textContent='❤️'.repeat(lives);
+  best=parseInt(localStorage.getItem('bb_best')||'0');
+}
+
+function loop(){
+  animId=requestAnimationFrame(loop);
+  update();draw();
+}
+
+function update(){
+  // Smooth paddle
+  paddle.x+=(paddle.target-paddle.x)*0.2;
+  paddle.x=Math.max(paddle.w/2,Math.min(W-paddle.w/2,paddle.x));
+
+  if(gameState==='launch'){
+    balls[0].x=paddle.x;balls[0].y=paddle.y-BALL_R-paddle.h/2;
+    return;
+  }
+
+  // Items fall
+  items=items.filter(it=>{
+    it.y+=3;
+    if(it.y>H)return false;
+    if(Math.abs(it.x-paddle.x)<paddle.w/2+12&&Math.abs(it.y-paddle.y)<paddle.h+12){
+      applyItem(it);return false;
+    }
+    return true;
+  });
+
+  // Balls
+  let allLost=true;
+  balls.forEach(b=>{
+    if(!b.active)return;
+    allLost=false;
+    b.x+=b.vx;b.y+=b.vy;
+    // Wall bounce
+    if(b.x-b.r<0){b.x=b.r;b.vx=Math.abs(b.vx);}
+    if(b.x+b.r>W){b.x=W-b.r;b.vx=-Math.abs(b.vx);}
+    if(b.y-b.r<0){b.y=b.r;b.vy=Math.abs(b.vy);}
+    // Paddle
+    if(b.vy>0&&b.y+b.r>paddle.y-paddle.h/2&&b.y-b.r<paddle.y+paddle.h/2&&b.x>paddle.x-paddle.w/2&&b.x<paddle.x+paddle.w/2){
+      b.vy=-Math.abs(b.vy);
+      const hit=(b.x-paddle.x)/(paddle.w/2);
+      b.vx=hit*6;
+      const spd=Math.sqrt(b.vx*b.vx+b.vy*b.vy);
+      const maxSpd=8+level*0.5;
+      if(spd>maxSpd){b.vx=b.vx/spd*maxSpd;b.vy=b.vy/spd*maxSpd;}
+      b.y=paddle.y-paddle.h/2-b.r;
+    }
+    // Lost
+    if(b.y-b.r>H){b.active=false;}
+    // Block collision
+    blocks.forEach(bl=>{
+      if(!bl.alive)return;
+      if(b.x+b.r>bl.x&&b.x-b.r<bl.x+bl.w&&b.y+b.r>bl.y&&b.y-b.r<bl.y+bl.h){
+        bl.hp--;
+        const cx=b.x-(bl.x+bl.w/2),cy=b.y-(bl.y+bl.h/2);
+        if(Math.abs(cx/bl.w)>Math.abs(cy/bl.h))b.vx*=-1;else b.vy*=-1;
+        score+=bl.maxHp*10;
+        for(let i=0;i<6;i++)particles.push(makeParticle(bl.x+bl.w/2,bl.y+bl.h/2,bl.color));
+        if(bl.hp<=0){
+          bl.alive=false;
+          if(bl.item)items.push({x:bl.x+bl.w/2,y:bl.y,type:bl.item.type,color:bl.item.color,emoji:bl.item.emoji});
+          score+=20;
+        }
+        updateUI();
+      }
+    });
+  });
+
+  if(allLost&&gameState==='play'){
+    lives--;updateUI();
+    if(lives<=0){endGame(false);return;}
+    balls=[makeBall()];balls[0].active=false;gameState='launch';
+  }
+
+  particles=particles.filter(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.15;p.life-=p.decay;return p.life>0;});
+
+  if(blocks.every(b=>!b.alive)){
+    level++;if(level>8){endGame(true);return;}
+    blocks=makeBlocks();balls=[makeBall()];balls[0].active=false;gameState='launch';updateUI();
+  }
+}
+
+function makeParticle(x,y,color){
+  const a=Math.random()*Math.PI*2,s=2+Math.random()*3;
+  return{x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,r:3+Math.random()*3,color,life:1,decay:.05+Math.random()*.04};
+}
+
+function applyItem(it){
+  if(it.type==='wide'){paddle.w=Math.min(W*0.4,paddle.w*1.4);setTimeout(()=>{paddle.w=Math.min(100,W*0.22);},8000);}
+  else if(it.type==='life'){lives=Math.min(5,lives+1);updateUI();}
+  else if(it.type==='multi'){
+    const base=balls.find(b=>b.active);
+    if(base){
+      balls.push(makeBall(base.x,base.y,base.vx*1.1,-(Math.abs(base.vy))));
+      balls.push(makeBall(base.x,base.y,-base.vx*1.1,-(Math.abs(base.vy))));
+    }
+  }
+  for(let i=0;i<10;i++)particles.push(makeParticle(it.x,it.y,it.color));
+}
+
+function launch(){
+  if(gameState!=='launch')return;
+  balls[0].active=true;
+  balls[0].vx=(Math.random()<.5?4:-4);
+  balls[0].vy=-6-level*0.3;
+  gameState='play';
+}
+
+function draw(){
+  ctx.fillStyle='#0a0a15';ctx.fillRect(0,0,W,H);
+
+  // Blocks
+  blocks.forEach(b=>{
+    if(!b.alive)return;
+    const alpha=b.hp/b.maxHp;
+    ctx.fillStyle=b.color;ctx.globalAlpha=0.3+alpha*0.7;
+    ctx.beginPath();ctx.roundRect(b.x,b.y,b.w,b.h,[4]);ctx.fill();
+    ctx.globalAlpha=1;
+    ctx.strokeStyle='rgba(255,255,255,0.2)';ctx.lineWidth=1;
+    ctx.beginPath();ctx.roundRect(b.x,b.y,b.w,b.h,[4]);ctx.stroke();
+    if(b.item){ctx.font='11px serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(b.item.emoji,b.x+b.w/2,b.y+b.h/2);}
+    else if(b.maxHp>1){ctx.fillStyle='rgba(255,255,255,0.6)';ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(b.hp,b.x+b.w/2,b.y+b.h/2);}
+  });
+
+  // Items
+  items.forEach(it=>{
+    ctx.font='18px serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(it.emoji,it.x,it.y);
+  });
+
+  // Particles
+  particles.forEach(p=>{
+    ctx.globalAlpha=p.life;ctx.beginPath();ctx.arc(p.x,p.y,p.r*p.life,0,Math.PI*2);ctx.fillStyle=p.color;ctx.fill();
+  });
+  ctx.globalAlpha=1;
+
+  // Paddle
+  const pg=ctx.createLinearGradient(paddle.x-paddle.w/2,0,paddle.x+paddle.w/2,0);
+  pg.addColorStop(0,'#f59e0b');pg.addColorStop(1,'#ef4444');
+  ctx.fillStyle=pg;
+  ctx.beginPath();ctx.roundRect(paddle.x-paddle.w/2,paddle.y-paddle.h/2,paddle.w,paddle.h,[6]);ctx.fill();
+  ctx.strokeStyle='rgba(255,255,255,0.3)';ctx.lineWidth=1;ctx.stroke();
+
+  // Balls
+  balls.forEach(b=>{
+    if(!b.active&&gameState==='launch'&&balls.indexOf(b)===0){
+      // Draw on paddle
+    }
+    const bx=b.active?b.x:paddle.x,by=b.active?b.y:paddle.y-paddle.h/2-b.r;
+    const bg=ctx.createRadialGradient(bx-b.r*.3,by-b.r*.3,b.r*.1,bx,by,b.r);
+    bg.addColorStop(0,'#fff');bg.addColorStop(1,'#06b6d4');
+    ctx.beginPath();ctx.arc(bx,by,b.r,0,Math.PI*2);ctx.fillStyle=bg;ctx.fill();
+  });
+
+  // Launch hint
+  if(gameState==='launch'){
+    ctx.fillStyle='rgba(255,255,255,0.4)';ctx.font='14px sans-serif';ctx.textAlign='center';ctx.fillText('탭/클릭으로 발사',W/2,H/2);
+  }
+}
+
+function endGame(win){
+  cancelAnimationFrame(animId);
+  const isNew=score>best;
+  if(isNew){best=score;localStorage.setItem('bb_best',best);}
+  document.getElementById('rScore').textContent=score;
+  document.getElementById('rLevel').textContent=win?'ALL':level;
+  document.getElementById('rLives').textContent=lives;
+  document.getElementById('rBest').textContent=isNew?'🎉 신기록!':'최고: '+best;
+  document.getElementById('rEmoji').textContent=win?'🏆':lives>1?'😅':'💀';
+  document.getElementById('rTitle').textContent=win?'전 스테이지 클리어!':'게임 오버';
+  setTimeout(()=>show('s-result'),400);
+}
+
+canvas.addEventListener('mousemove',e=>{const r=canvas.getBoundingClientRect();paddle.target=e.clientX-r.left;});
+canvas.addEventListener('click',launch);
+canvas.addEventListener('touchmove',e=>{e.preventDefault();const r=canvas.getBoundingClientRect();paddle.target=e.touches[0].clientX-r.left;},{passive:false});
+canvas.addEventListener('touchend',e=>{e.preventDefault();launch();},{passive:false});
+document.getElementById('startBtn').addEventListener('click',e=>{e.stopPropagation();startGame();});
+document.getElementById('retryBtn').addEventListener('click',e=>{e.stopPropagation();startGame();});
+window.addEventListener('resize',()=>{if(document.getElementById('s-game').classList.contains('active'))resizeCanvas();});
+</script>
+</body>
+</html>

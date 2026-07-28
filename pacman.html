@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>🟡 팩맨 - 킬링타임천국</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{background:#0a0a15;color:#fff;font-family:'Noto Sans KR',-apple-system,sans-serif;min-height:100vh;display:flex;align-items:center;justify-content:center;overflow:hidden;touch-action:none}
+.screen{display:none;width:100%;max-width:480px;padding:24px 20px;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;animation:fadeIn .3s ease}
+.screen.active{display:flex}
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.glow{background:linear-gradient(135deg,#f59e0b,#fbbf24);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.logo{font-size:3em;margin-bottom:6px}.title{font-size:2em;font-weight:900;margin-bottom:6px}
+.sub{color:#666;font-size:.9em;margin-bottom:10px;text-align:center;line-height:1.6}
+.tips{background:#141428;border:1px solid #252545;border-radius:12px;padding:14px 16px;width:100%;margin-bottom:28px;font-size:.82em;color:#888;line-height:1.8}
+.btn-main{background:linear-gradient(135deg,#f59e0b,#fbbf24);border:none;border-radius:14px;padding:16px;color:#0a0a15;font-size:1.1em;font-weight:700;cursor:pointer;width:100%;margin-bottom:10px;transition:opacity .2s,transform .15s}
+.btn-main:active{opacity:.85;transform:scale(.98)}
+.btn-sub{background:#141428;border:2px solid #252545;border-radius:14px;padding:14px;color:#999;font-size:.95em;cursor:pointer;width:100%;margin-bottom:10px;transition:all .2s}
+.btn-sub:active{opacity:.8}
+#s-game{padding:0}
+.game-ui{position:fixed;top:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;padding:12px 20px;display:flex;justify-content:space-between;align-items:center;z-index:10;pointer-events:none}
+.ui-score{font-size:1.4em;font-weight:800;color:#f59e0b}
+.ui-lives{font-size:1em;color:#f59e0b}
+.ui-level{font-size:1em;color:#a855f7;font-weight:700}
+#gc{display:block;touch-action:none}
+.dpad{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);display:grid;grid-template-columns:repeat(3,54px);grid-template-rows:repeat(2,54px);gap:6px;z-index:10}
+.dpad-btn{border-radius:12px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.12);color:#fff;font-size:1.4em;display:flex;align-items:center;justify-content:center;cursor:pointer;user-select:none;-webkit-user-select:none;transition:background .1s}
+.dpad-btn:active{background:rgba(255,255,255,0.22)}
+.dpad-empty{visibility:hidden}
+.result-box{background:#141428;border:2px solid #252545;border-radius:22px;padding:32px 24px;text-align:center;width:100%;margin-bottom:22px}
+.r-emoji{font-size:3em;margin-bottom:10px}.r-title{font-size:1.5em;font-weight:900;margin-bottom:6px}
+.r-score{font-size:3.5em;font-weight:900;line-height:1;margin:10px 0;background:linear-gradient(135deg,#f59e0b,#fbbf24);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.r-sub{color:#666;font-size:.85em}.r-best{color:#f59e0b;font-size:.9em;margin-top:12px;font-weight:700}
+.stat-row{display:flex;gap:12px;margin-top:18px;justify-content:center}
+.stat{background:#1e1e35;border-radius:10px;padding:10px 20px;text-align:center}
+.stat-v{font-size:1.3em;font-weight:800;color:#f59e0b}.stat-l{font-size:.7em;color:#666;margin-top:2px}
+</style>
+</head>
+<body>
+<div id="s-home" class="screen active">
+  <div class="logo">🟡</div>
+  <div class="title glow">팩맨</div>
+  <div class="sub">점을 먹고 유령을 피해라!</div>
+  <div class="tips">
+    ⌨️ <b>PC</b>: 방향키 or WASD<br>
+    👆 <b>모바일</b>: 화면 하단 방향 버튼 or 스와이프<br>
+    💊 파워업 알약을 먹으면 유령을 잡을 수 있다!<br>
+    🌀 미로 끝에서 반대편으로 워프 가능
+  </div>
+  <button class="btn-main" id="startBtn">▶ 게임 시작</button>
+  <button class="btn-sub" onclick="show('s-home')">🏠 홈으로</button>
+</div>
+<div id="s-game" class="screen">
+  <div class="game-ui">
+    <div class="ui-score" id="scoreDisp">0</div>
+    <div class="ui-level" id="levelDisp">LV 1</div>
+    <div class="ui-lives" id="livesDisp">🟡🟡🟡</div>
+  </div>
+  <canvas id="gc"></canvas>
+  <div class="dpad">
+    <div class="dpad-empty"></div>
+    <div class="dpad-btn" id="du">▲</div>
+    <div class="dpad-empty"></div>
+    <div class="dpad-btn" id="dl">◀</div>
+    <div class="dpad-empty"></div>
+    <div class="dpad-btn" id="dr">▶</div>
+    <div class="dpad-empty"></div>
+    <div class="dpad-btn" id="dd">▼</div>
+    <div class="dpad-empty"></div>
+  </div>
+</div>
+<div id="s-result" class="screen">
+  <div class="result-box">
+    <div class="r-emoji" id="rEmoji">🟡</div>
+    <div class="r-title" id="rTitle">게임 오버!</div>
+    <div class="r-score" id="rScore">0</div>
+    <div class="r-sub">점수</div>
+    <div class="r-best" id="rBest"></div>
+    <div class="stat-row">
+      <div class="stat"><div class="stat-v" id="rLevel">1</div><div class="stat-l">클리어 레벨</div></div>
+      <div class="stat"><div class="stat-v" id="rGhosts">0</div><div class="stat-l">잡은 유령</div></div>
+    </div>
+  </div>
+  <button class="btn-main" id="retryBtn">🔄 다시 하기</button>
+  <button class="btn-sub" onclick="show('s-home')">🏠 홈으로</button>
+</div>
+<script>
+const canvas=document.getElementById('gc'),ctx=canvas.getContext('2d');
+let W,H,CS,animId,frameCount=0;
+let score=0,lives=3,level=1,ghostsEaten=0;
+let best=parseInt(localStorage.getItem('pm_best')||'0');
+let pacman,ghosts,dots,powerPellets;
+let powerMode=false,powerTimer=0;
+let nextDir={x:1,y:0};
+let touchSX,touchSY;
+let mapW=19,mapH=15;
+// 0=path, 1=wall, 2=dot, 3=power, 4=ghost-house
+const BASE_MAP=[
+  [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+  [1,3,2,2,2,2,2,2,2,1,2,2,2,2,2,2,2,3,1],
+  [1,2,1,1,2,1,1,1,2,1,2,1,1,1,2,1,1,2,1],
+  [1,2,1,1,2,1,1,1,2,1,2,1,1,1,2,1,1,2,1],
+  [1,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,1],
+  [1,2,1,1,2,1,2,1,1,1,1,1,2,1,2,1,1,2,1],
+  [1,2,2,2,2,1,2,2,2,1,2,2,2,1,2,2,2,2,1],
+  [1,1,1,1,2,1,1,0,0,0,0,0,1,1,2,1,1,1,1],
+  [1,1,1,1,2,1,0,4,4,4,4,4,0,1,2,1,1,1,1],
+  [0,0,0,0,2,0,0,4,4,4,4,4,0,0,2,0,0,0,0],
+  [1,1,1,1,2,1,0,0,0,0,0,0,0,1,2,1,1,1,1],
+  [1,2,2,2,2,2,2,2,2,1,2,2,2,2,2,2,2,2,1],
+  [1,2,1,1,2,1,1,1,2,1,2,1,1,1,2,1,1,2,1],
+  [1,3,2,1,2,2,2,2,2,0,2,2,2,2,2,1,2,3,1],
+  [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+];
+let map;
+
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active');if(id==='s-game')resizeCanvas();}
+
+function resizeCanvas(){
+  const vw=Math.min(480,window.innerWidth),vh=window.innerHeight;
+  canvas.width=vw;canvas.height=vh;W=vw;H=vh;
+  CS=Math.floor(Math.min(vw/mapW,(vh-160)/mapH));
+}
+
+function startGame(){
+  show('s-game');resizeCanvas();
+  score=0;lives=3;level=1;ghostsEaten=0;powerMode=false;powerTimer=0;
+  initLevel();updateUI();
+  if(animId)cancelAnimationFrame(animId);
+  loop();
+}
+
+function initLevel(){
+  map=BASE_MAP.map(row=>[...row]);
+  // Count dots
+  const GHOST_COLORS=['#ef4444','#ec4899','#06b6d4','#f59e0b'];
+  const GHOST_NAMES=['Blinky','Pinky','Inky','Clyde'];
+  pacman={x:9,y:11,dx:1,dy:0,mouth:0,mouthDir:1,moving:false};
+  nextDir={x:1,y:0};
+  ghosts=GHOST_COLORS.map((c,i)=>({x:8+i%2,y:i<2?8:9,dx:i%2?1:-1,dy:0,color:c,mode:'house',houseTimer:60+i*40,scared:false}));
+}
+
+function updateUI(){
+  document.getElementById('scoreDisp').textContent=score;
+  document.getElementById('levelDisp').textContent='LV '+level;
+  document.getElementById('livesDisp').textContent='🟡'.repeat(lives);
+}
+
+function canMove(x,y){return x>=0&&x<mapW&&y>=0&&y<mapH&&map[y][x]!==1;}
+
+function moveGhost(g){
+  if(g.mode==='house'){
+    g.houseTimer--;
+    if(g.houseTimer<=0){g.mode='normal';g.x=9;g.y=7;g.dx=1;g.dy=0;}
+    return;
+  }
+  const dirs=[{x:1,y:0},{x:-1,y:0},{x:0,y:1},{x:0,y:-1}];
+  const validDirs=dirs.filter(d=>d.x!==-g.dx||d.y!==-g.dy).filter(d=>{
+    const nx=(g.x+d.x+mapW)%mapW,ny=(g.y+d.y+mapH)%mapH;
+    return map[ny]?.[nx]!==1;
+  });
+  if(validDirs.length===0)return;
+  let chosen;
+  if(g.scared||Math.random()<0.3){
+    chosen=validDirs[Math.floor(Math.random()*validDirs.length)];
+  } else {
+    // Chase pacman
+    chosen=validDirs.reduce((best,d)=>{
+      const nx=(g.x+d.x+mapW)%mapW,ny=(g.y+d.y+mapH)%mapH;
+      const dist=(nx-pacman.x)**2+(ny-pacman.y)**2;
+      return dist<best.dist?{d,dist}:best;
+    },{d:validDirs[0],dist:Infinity}).d;
+  }
+  g.dx=chosen.x;g.dy=chosen.y;
+  g.x=(g.x+g.dx+mapW)%mapW;g.y=(g.y+g.dy+mapH)%mapH;
+}
+
+let moveTimer=0;
+function loop(){animId=requestAnimationFrame(loop);frameCount++;update();draw();}
+
+function update(){
+  // Pacman movement every N frames
+  moveTimer++;
+  const speed=Math.max(4,6-level);
+  if(moveTimer>=speed){
+    moveTimer=0;
+    // Try next direction first
+    const nx=(pacman.x+nextDir.x+mapW)%mapW,ny=(pacman.y+nextDir.y+mapH)%mapH;
+    if(canMove(nx,ny)){pacman.dx=nextDir.x;pacman.dy=nextDir.y;}
+    const mx=(pacman.x+pacman.dx+mapW)%mapW,my=(pacman.y+pacman.dy+mapH)%mapH;
+    if(canMove(mx,my)){
+      pacman.x=mx;pacman.y=my;pacman.moving=true;
+      const cell=map[pacman.y][pacman.x];
+      if(cell===2){map[pacman.y][pacman.x]=0;score+=10;updateUI();}
+      else if(cell===3){
+        map[pacman.y][pacman.x]=0;score+=50;updateUI();
+        powerMode=true;powerTimer=frameCount+200;
+        ghosts.forEach(g=>{if(g.mode==='normal')g.scared=true;});
+      }
+    } else pacman.moving=false;
+
+    // Ghosts
+    if(frameCount%2===0)ghosts.forEach(moveGhost);
+  }
+
+  // Power mode expire
+  if(powerMode&&frameCount>powerTimer){powerMode=false;ghosts.forEach(g=>g.scared=false);}
+
+  // Collision
+  ghosts.forEach(g=>{
+    if(g.mode!=='normal')return;
+    if(g.x===pacman.x&&g.y===pacman.y){
+      if(g.scared){
+        g.scared=false;g.mode='house';g.x=9;g.y=8;g.houseTimer=80;
+        score+=200;ghostsEaten++;updateUI();
+      } else hitPacman();
+    }
+  });
+
+  // Mouth animation
+  if(pacman.moving){pacman.mouth+=pacman.mouthDir*8;if(pacman.mouth>35||pacman.mouth<0)pacman.mouthDir*=-1;}
+
+  // Check win
+  if(!map.some(row=>row.some(c=>c===2||c===3))){
+    levelUp();
+  }
+}
+
+function hitPacman(){
+  lives--;updateUI();
+  if(lives<=0){endGame(false);return;}
+  pacman.x=9;pacman.y=11;pacman.dx=1;pacman.dy=0;nextDir={x:1,y:0};
+  ghosts.forEach((g,i)=>{g.x=8+i%2;g.y=i<2?8:9;g.mode='house';g.houseTimer=80+i*30;g.scared=false;});
+}
+
+function levelUp(){
+  level++;
+  map=BASE_MAP.map(row=>[...row]);
+  pacman.x=9;pacman.y=11;pacman.dx=1;pacman.dy=0;nextDir={x:1,y:0};
+  powerMode=false;
+  ghosts.forEach((g,i)=>{g.x=8+i%2;g.y=i<2?8:9;g.mode='house';g.houseTimer=40+i*20;g.scared=false;});
+  updateUI();
+}
+
+function setDir(dx,dy){nextDir={x:dx,y:dy};}
+
+function draw(){
+  ctx.fillStyle='#0a0a15';ctx.fillRect(0,0,W,H);
+  const offX=Math.floor((W-mapW*CS)/2),offY=Math.floor((H-mapH*CS-120)/2)+50;
+
+  map.forEach((row,r)=>row.forEach((cell,c)=>{
+    const x=offX+c*CS,y=offY+r*CS;
+    if(cell===1){
+      ctx.fillStyle='#1e3a8a';ctx.beginPath();ctx.roundRect(x+1,y+1,CS-2,CS-2,[2]);ctx.fill();
+      ctx.strokeStyle='#2563eb';ctx.lineWidth=1;ctx.stroke();
+    } else if(cell===2){
+      ctx.beginPath();ctx.arc(x+CS/2,y+CS/2,CS*.1,0,Math.PI*2);ctx.fillStyle='#fbbf24';ctx.fill();
+    } else if(cell===3){
+      const pulse=0.85+0.15*Math.sin(frameCount*.2);
+      ctx.beginPath();ctx.arc(x+CS/2,y+CS/2,CS*.22*pulse,0,Math.PI*2);ctx.fillStyle='#fbbf24';ctx.fill();
+    }
+  }));
+
+  // Ghosts
+  ghosts.forEach(g=>{
+    if(g.mode==='house')return;
+    const gx=offX+g.x*CS+CS/2,gy=offY+g.y*CS+CS/2;
+    const r=CS*.42;
+    const scared=g.scared&&(powerTimer-frameCount>40||Math.floor(frameCount/8)%2===0);
+    const color=scared?'#3b82f6':g.color;
+    ctx.fillStyle=color;
+    ctx.beginPath();ctx.arc(gx,gy-r*.1,r,Math.PI,0,false);
+    ctx.lineTo(gx+r,gy+r*.6);
+    for(let i=3;i>=0;i--){const wx=gx+r*(1-i/3*2/3),wy=gy+r*.6+(i%2?-r*.2:0);ctx.lineTo(wx,wy);}
+    ctx.lineTo(gx-r,gy+r*.6);ctx.closePath();ctx.fill();
+    // Eyes
+    if(!scared){
+      [-1,1].forEach(s=>{
+        ctx.beginPath();ctx.arc(gx+s*r*.35,gy-r*.1,r*.18,0,Math.PI*2);ctx.fillStyle='#fff';ctx.fill();
+        ctx.beginPath();ctx.arc(gx+s*r*.35+g.dx*r*.08,gy-r*.1+g.dy*r*.08,r*.1,0,Math.PI*2);ctx.fillStyle='#1e40af';ctx.fill();
+      });
+    }
+  });
+
+  // Pacman
+  const px=offX+pacman.x*CS+CS/2,py=offY+pacman.y*CS+CS/2;
+  const ang=Math.atan2(pacman.dy,pacman.dx||1);
+  const mouth=(pacman.mouth*Math.PI)/180;
+  ctx.beginPath();
+  ctx.moveTo(px,py);
+  ctx.arc(px,py,CS*.42,ang+mouth,ang+Math.PI*2-mouth,false);
+  ctx.closePath();ctx.fillStyle='#fbbf24';ctx.fill();
+  ctx.strokeStyle='#f59e0b';ctx.lineWidth=1;ctx.stroke();
+
+  // Power mode flash overlay
+  if(powerMode&&powerTimer-frameCount<60&&Math.floor(frameCount/4)%2===0){
+    ctx.fillStyle='rgba(59,130,246,0.08)';ctx.fillRect(0,0,W,H);
+  }
+}
+
+function endGame(win){
+  cancelAnimationFrame(animId);
+  const isNew=score>best;if(isNew){best=score;localStorage.setItem('pm_best',best);}
+  document.getElementById('rScore').textContent=score;
+  document.getElementById('rLevel').textContent=level;
+  document.getElementById('rGhosts').textContent=ghostsEaten;
+  document.getElementById('rBest').textContent=isNew?'🎉 신기록!':'최고: '+best;
+  document.getElementById('rEmoji').textContent=score>=3000?'🏆':score>=1000?'🥇':'🟡';
+  document.getElementById('rTitle').textContent=win?'완벽 클리어!':'게임 오버';
+  setTimeout(()=>show('s-result'),400);
+}
+
+// Controls
+document.addEventListener('keydown',e=>{
+  const map2={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0],w:[0,-1],s:[0,1],a:[-1,0],d:[1,0]};
+  const d=map2[e.key];if(d){e.preventDefault();setDir(d[0],d[1]);}
+});
+document.getElementById('du').addEventListener('click',()=>setDir(0,-1));
+document.getElementById('dd').addEventListener('click',()=>setDir(0,1));
+document.getElementById('dl').addEventListener('click',()=>setDir(-1,0));
+document.getElementById('dr').addEventListener('click',()=>setDir(1,0));
+canvas.addEventListener('touchstart',e=>{touchSX=e.touches[0].clientX;touchSY=e.touches[0].clientY;},{passive:true});
+canvas.addEventListener('touchend',e=>{
+  const dx=e.changedTouches[0].clientX-touchSX,dy=e.changedTouches[0].clientY-touchSY;
+  if(Math.abs(dx)<10&&Math.abs(dy)<10)return;
+  if(Math.abs(dx)>Math.abs(dy))setDir(dx>0?1:-1,0);else setDir(0,dy>0?1:-1);
+},{passive:true});
+document.getElementById('startBtn').addEventListener('click',e=>{e.stopPropagation();startGame();});
+document.getElementById('retryBtn').addEventListener('click',e=>{e.stopPropagation();startGame();});
+</script>
+</body>
+</html>
