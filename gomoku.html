@@ -24,7 +24,7 @@ body{background:#0a0a15;color:#fff;font-family:'Noto Sans KR',-apple-system,sans
 .game-header{width:100%;max-width:380px;display:flex;justify-content:space-between;align-items:center;padding:0 0 10px}
 .ui-turn{font-size:1em;font-weight:700;padding:6px 14px;border-radius:20px;background:#141428;border:2px solid #252545}
 .ui-info{font-size:.85em;color:#555}
-#canvas{display:block;border-radius:12px;cursor:pointer;touch-action:none}
+#canvas{display:block;border-radius:12px;cursor:pointer;touch-action:none;pointer-events:auto;position:relative;z-index:1}
 .action-row{display:flex;gap:8px;width:100%;max-width:380px;margin-top:12px}
 .action-row .btn-sub{margin-bottom:0;flex:1;padding:10px 4px;font-size:.82em}
 .result-box{background:#141428;border:2px solid #252545;border-radius:22px;padding:28px 20px;text-align:center;width:100%;margin-bottom:20px}
@@ -81,15 +81,21 @@ body{background:#0a0a15;color:#fff;font-family:'Noto Sans KR',-apple-system,sans
 const canvas=document.getElementById('canvas');
 const ctx=canvas.getContext('2d');
 const N=15; // 15x15 board
-let CS,W,board,turn,moveCount,history,aiDiff='medium',gameOver=false,wins=0,lastMove=null;
+let CS,W,board,turn,moveCount,history,aiDiff='easy',gameOver=false,wins=0,lastMove=null;
 
 function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));document.getElementById(id).classList.add('active');if(id==='s-game')resizeCanvas();}
-function setAI(d){aiDiff=d;['easy','med','hard'].forEach(x=>document.getElementById('ai-'+x).classList.remove('active'));document.getElementById('ai-'+d).classList.add('active');}
+function setAI(d){
+  aiDiff=d;
+  ['easy','med','hard'].forEach(x=>document.getElementById('ai-'+x).classList.remove('active'));
+  const idMap={easy:'easy',medium:'med',hard:'hard'};
+  document.getElementById('ai-'+(idMap[d]||d)).classList.add('active');
+}
 
 function resizeCanvas(){
   const vw=Math.min(380,window.innerWidth-32);
   CS=Math.floor(vw/(N+1));W=(N+1)*CS;
   canvas.width=W;canvas.height=W;
+  canvas.style.width=W+'px';canvas.style.height=W+'px';
   drawBoard();
 }
 
