@@ -244,7 +244,8 @@ function endGame(winner){
 canvas.addEventListener('click',e=>{
   if(gameOver||turn!==1)return;
   const rect=canvas.getBoundingClientRect();
-  const x=e.clientX-rect.left,y=e.clientY-rect.top;
+  const scaleX=canvas.width/rect.width,scaleY=canvas.height/rect.height;
+  const x=(e.clientX-rect.left)*scaleX,y=(e.clientY-rect.top)*scaleY;
   const c=Math.round((x-CS)/CS),r=Math.round((y-CS)/CS);
   if(!inBounds(r,c)||board[r][c]!==0)return;
   placeStone(r,c,1);
@@ -253,7 +254,8 @@ canvas.addEventListener('touchend',e=>{
   if(gameOver||turn!==1)return;
   e.preventDefault();
   const rect=canvas.getBoundingClientRect();
-  const x=e.changedTouches[0].clientX-rect.left,y=e.changedTouches[0].clientY-rect.top;
+  const scaleX=canvas.width/rect.width,scaleY=canvas.height/rect.height;
+  const x=(e.changedTouches[0].clientX-rect.left)*scaleX,y=(e.changedTouches[0].clientY-rect.top)*scaleY;
   const c=Math.round((x-CS)/CS),r=Math.round((y-CS)/CS);
   if(!inBounds(r,c)||board[r][c]!==0)return;
   placeStone(r,c,1);
